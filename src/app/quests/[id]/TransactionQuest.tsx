@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { appKit } from "@/lib/appkit";
-
+import { getLevelTitle } from "@/lib/levelTitles";
 import {
   TransferTransaction,
   Hbar,
@@ -14,11 +14,21 @@ import {
   transactionToBase64String,
 } from "@hashgraph/hedera-wallet-connect";
 
+type TransactionQuestProps = {
+  questId: string;
+};
+
 export default function TransactionQuest({
   questId,
 }: TransactionQuestProps) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+
+const [levelUp, setLevelUp] = useState(false);
+const [newLevel, setNewLevel] = useState<number | null>(null);
+const [previousLevel, setPreviousLevel] =
+  useState<number | null>(null);
+const [xpEarned, setXpEarned] = useState<number | null>(null);
 
   async function completeTransaction() {
     setLoading(true);
@@ -157,9 +167,17 @@ if (!receiverAccountId) {
         return;
       }
 
-      setMessage(
-        `Quest completed successfully! +${data.xp_earned} XP 🎉`
-      );
+      setXpEarned(data.xp_earned);
+
+if (data.level_up) {
+  setLevelUp(true);
+  setPreviousLevel(data.previous_level);
+  setNewLevel(data.new_level);
+}
+
+setMessage(
+  `Quest completed successfully! +${data.xp_earned} XP 🎉`
+);
 
     } catch (error: any) {
       console.error(
@@ -241,6 +259,40 @@ if (!receiverAccountId) {
           ? "Processing..."
           : "Start HBAR Transaction"}
       </button>
+
+{levelUp && newLevel && (
+  <div className="mt-6 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 text-center shadow-2xl">
+    <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
+      🏆
+    </div>
+
+    <p className="mt-5 text-sm font-bold uppercase tracking-[0.3em] text-yellow-400">
+      Level Up!
+    </p>
+
+    {previousLevel && (
+      <p className="mt-3 text-lg font-semibold text-slate-400">
+        Level {previousLevel} → Level {newLevel}
+      </p>
+    )}
+
+    <h3 className="mt-2 text-4xl font-black">
+      {getLevelTitle(newLevel)}
+    </h3>
+
+    {xpEarned !== null && (
+      <div className="mt-6 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-5 py-2.5">
+        <span className="font-bold text-green-400">
+          +{xpEarned} XP
+        </span>
+      </div>
+    )}
+
+    <p className="mx-auto mt-5 max-w-md text-sm text-slate-400">
+      Keep completing quests and rise through the Pengu ranks!
+    </p>
+  </div>
+)}
 
       {message && (
         <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">

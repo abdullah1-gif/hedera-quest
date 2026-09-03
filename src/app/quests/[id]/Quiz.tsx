@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getLevelTitle } from "@/lib/levelTitles";
 import { checkAnswer } from "./actions";
 import TransactionQuest from "./TransactionQuest";
 import TaskQuest from "./TaskQuest";
@@ -46,6 +47,10 @@ export default function Quiz({
   const [completionMessage, setCompletionMessage] =
     useState<string | null>(null);
 
+    const [levelUp, setLevelUp] = useState(false);
+const [newLevel, setNewLevel] = useState<number | null>(null);
+const [previousLevel, setPreviousLevel] = useState<number | null>(null);
+const [xpEarned, setXpEarned] = useState<number | null>(null);
   const currentQuestion = questions[currentIndex];
 
 if (
@@ -145,10 +150,18 @@ if (
       }
 
       setCompletionMessage(
-        data.message || "Quest completed successfully!"
-      );
+  data.message || "Quest completed successfully!"
+);
 
-      setFinished(true);
+setXpEarned(data.xp_earned);
+
+if (data.level_up) {
+  setLevelUp(true);
+  setPreviousLevel(data.previous_level);
+  setNewLevel(data.new_level);
+}
+
+setFinished(true);
     } catch (error) {
       console.error("Quest completion error:", error);
 
@@ -178,6 +191,42 @@ if (
       <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-8 text-center">
         <div className="text-5xl">🎉</div>
 
+{levelUp && newLevel && (
+  <div className="mb-8 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 shadow-2xl">
+   <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
+      🏆
+    </div>
+
+    <p className="mt-5 text-sm font-bold uppercase tracking-[0.3em] text-yellow-400">
+      Level Up!
+    </p>
+
+    {previousLevel && (
+  <p className="mt-3 text-lg font-semibold text-slate-400">
+    Level {previousLevel} → Level {newLevel}
+  </p>
+)}
+
+<h3 className="mt-2 text-4xl font-black">
+  {getLevelTitle(newLevel)}
+</h3>
+
+    <p className="mx-auto mt-4 max-w-md text-slate-400">
+      Your Pengu journey continues. Keep completing quests and rise through the ranks!
+    </p>
+
+{xpEarned !== null && (
+  <div className="mt-6 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-5 py-2.5">
+    <span className="font-bold text-green-400">
+      +{xpEarned} XP
+    </span>
+  </div>
+)}
+
+    <div className="mx-auto mt-6 h-1 w-24 rounded-full bg-yellow-400" />
+  </div>
+)}
+
         <h2 className="mt-5 text-3xl font-bold">
           Quest Complete!
         </h2>
@@ -197,12 +246,15 @@ if (
         <button
           onClick={() => {
             setCurrentIndex(0);
-            setSelectedOption(null);
-            setResult(null);
-            setScore(0);
-            setFinished(false);
-            setCompletionMessage(null);
-            setCompletionError(null);
+setSelectedOption(null);
+setResult(null);
+setScore(0);
+setFinished(false);
+setCompletionMessage(null);
+setCompletionError(null);
+setLevelUp(false);
+setNewLevel(null);
+setXpEarned(null);
           }}
           className="mt-8 rounded-xl bg-white px-6 py-3 font-semibold text-slate-950"
         >

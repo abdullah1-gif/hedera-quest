@@ -114,6 +114,25 @@ export default function Leaderboard() {
       : formatWallet(user.wallet_address);
   }
 
+  function PlayerLink({
+    user,
+    className = "",
+  }: {
+    user: LeaderboardUser;
+    className?: string;
+  }) {
+    return (
+      <Link
+        href={`/profile?user=${encodeURIComponent(
+          user.id
+        )}`}
+        className={`transition hover:text-white hover:underline ${className}`}
+      >
+        {getPlayerName(user)}
+      </Link>
+    );
+  }
+
   if (loading) {
     return (
       <main className="min-h-screen bg-slate-950 text-white">
@@ -163,6 +182,7 @@ export default function Leaderboard() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       {/* Navbar */}
+
       <nav className="border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <Link
@@ -192,6 +212,7 @@ export default function Leaderboard() {
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         {/* Header */}
+
         <div className="text-center">
           <div className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-400">
             🏆 Hedera Quest Rankings
@@ -208,6 +229,7 @@ export default function Leaderboard() {
         </div>
 
         {/* Your Rank */}
+
         {currentUser && currentUserRank && (
           <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -223,7 +245,7 @@ export default function Leaderboard() {
 
               <div className="sm:text-right">
                 <p className="font-semibold">
-                  {getPlayerName(currentUser)}
+                  <PlayerLink user={currentUser} />
                 </p>
 
                 <p className="mt-1 text-sm text-slate-400">
@@ -240,17 +262,21 @@ export default function Leaderboard() {
         )}
 
         {/* Refresh */}
+
         <div className="mt-8 flex justify-end">
           <button
             onClick={() => loadLeaderboard(true)}
             disabled={refreshing}
             className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {refreshing ? "Refreshing..." : "↻ Refresh"}
+            {refreshing
+              ? "Refreshing..."
+              : "↻ Refresh"}
           </button>
         </div>
 
         {/* Empty */}
+
         {users.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-10 text-center">
             <div className="text-4xl">🏆</div>
@@ -262,11 +288,13 @@ export default function Leaderboard() {
         ) : (
           <>
             {/* Top 3 */}
+
             {topThree.length > 0 && (
               <div className="mt-8">
                 <div className="grid gap-5 md:grid-cols-3">
                   {topThree.map((user, index) => {
                     const rank = index + 1;
+
                     const isCurrentUser =
                       currentUser?.id === user.id;
 
@@ -280,6 +308,7 @@ export default function Leaderboard() {
                         }`}
                       >
                         {/* Rank */}
+
                         <div className="text-5xl">
                           {rank === 1 && "🥇"}
                           {rank === 2 && "🥈"}
@@ -291,7 +320,7 @@ export default function Leaderboard() {
                         </p>
 
                         <h2 className="mt-3 truncate text-xl font-bold">
-                          {getPlayerName(user)}
+                          <PlayerLink user={user} />
                         </h2>
 
                         {isCurrentUser && (
@@ -339,9 +368,11 @@ export default function Leaderboard() {
             )}
 
             {/* Remaining Rankings */}
+
             {remainingUsers.length > 0 && (
               <div className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/5">
                 {/* Header */}
+
                 <div className="hidden grid-cols-[80px_1fr_120px_120px_140px] gap-4 border-b border-white/10 bg-white/5 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 sm:grid">
                   <span>Rank</span>
                   <span>Player</span>
@@ -352,86 +383,95 @@ export default function Leaderboard() {
                   </span>
                 </div>
 
-                {remainingUsers.map((user, index) => {
-                  const rank = index + 4;
+                {remainingUsers.map(
+                  (user, index) => {
+                    const rank = index + 4;
 
-                  const isCurrentUser =
-                    currentUser?.id === user.id;
+                    const isCurrentUser =
+                      currentUser?.id === user.id;
 
-                  return (
-                    <div
-                      key={user.id}
-                      className={`grid gap-4 border-b border-white/10 px-6 py-5 last:border-b-0 sm:grid-cols-[80px_1fr_120px_120px_140px] sm:items-center ${
-                        isCurrentUser
-                          ? "bg-white/10"
-                          : "hover:bg-white/5"
-                      }`}
-                    >
-                      {/* Rank */}
-                      <div className="font-bold text-slate-300">
-                        #{rank}
-                      </div>
+                    return (
+                      <div
+                        key={user.id}
+                        className={`grid gap-4 border-b border-white/10 px-6 py-5 last:border-b-0 sm:grid-cols-[80px_1fr_120px_120px_140px] sm:items-center ${
+                          isCurrentUser
+                            ? "bg-white/10"
+                            : "hover:bg-white/5"
+                        }`}
+                      >
+                        {/* Rank */}
 
-                      {/* Player */}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="truncate font-semibold">
-                            {getPlayerName(user)}
-                          </p>
-
-                          {isCurrentUser && (
-                            <span className="rounded-full bg-white/10 px-2 py-1 text-[10px] font-semibold uppercase text-slate-300">
-                              You
-                            </span>
-                          )}
+                        <div className="font-bold text-slate-300">
+                          #{rank}
                         </div>
 
-                        <p className="mt-1 truncate font-mono text-xs text-slate-500">
-                          {formatWallet(
-                            user.wallet_address
-                          )}
-                        </p>
+                        {/* Player */}
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="truncate font-semibold">
+                              <PlayerLink
+                                user={user}
+                              />
+                            </p>
+
+                            {isCurrentUser && (
+                              <span className="rounded-full bg-white/10 px-2 py-1 text-[10px] font-semibold uppercase text-slate-300">
+                                You
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="mt-1 truncate font-mono text-xs text-slate-500">
+                            {formatWallet(
+                              user.wallet_address
+                            )}
+                          </p>
+                        </div>
+
+                        {/* Level */}
+
+                        <div>
+                          <span className="text-sm text-slate-500 sm:hidden">
+                            Level{" "}
+                          </span>
+
+                          <span className="font-semibold">
+                            {user.level}
+                          </span>
+                        </div>
+
+                        {/* Reputation */}
+
+                        <div>
+                          <span className="text-sm text-slate-500 sm:hidden">
+                            Reputation{" "}
+                          </span>
+
+                          <span className="font-semibold">
+                            {user.reputation}
+                          </span>
+                        </div>
+
+                        {/* XP */}
+
+                        <div className="text-left sm:text-right">
+                          <span className="text-sm text-slate-500 sm:hidden">
+                            XP{" "}
+                          </span>
+
+                          <span className="font-bold">
+                            {user.xp}
+                          </span>
+
+                          <span className="ml-1 text-xs text-slate-500">
+                            XP
+                          </span>
+                        </div>
                       </div>
-
-                      {/* Level */}
-                      <div>
-                        <span className="text-sm text-slate-500 sm:hidden">
-                          Level{" "}
-                        </span>
-
-                        <span className="font-semibold">
-                          {user.level}
-                        </span>
-                      </div>
-
-                      {/* Reputation */}
-                      <div>
-                        <span className="text-sm text-slate-500 sm:hidden">
-                          Reputation{" "}
-                        </span>
-
-                        <span className="font-semibold">
-                          {user.reputation}
-                        </span>
-                      </div>
-
-                      {/* XP */}
-                      <div className="text-left sm:text-right">
-                        <span className="text-sm text-slate-500 sm:hidden">
-                          XP{" "}
-                        </span>
-
-                        <span className="font-bold">
-                          {user.xp}
-                        </span>
-
-                        <span className="ml-1 text-xs text-slate-500">
-                          XP
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  }
+                )}
               </div>
             )}
           </>

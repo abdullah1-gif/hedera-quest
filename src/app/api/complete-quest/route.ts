@@ -19,6 +19,27 @@ export async function POST(request: Request) {
       );
     }
 
+    // Get the user's current level before completing the quest
+    const { data: user, error: userError } = await supabase
+      .from("users")
+      .select("level")
+      .eq("wallet_address", walletAddress)
+      .single();
+
+    if (userError || !user) {
+      console.error("User lookup error:", userError);
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "User not found.",
+        },
+        { status: 404 }
+      );
+    }
+
+    const previousLevel = user.level;
+
     const { data, error } = await supabase.rpc("complete_quest", {
       p_wallet_address: walletAddress,
       p_quest_id: questId,
@@ -57,10 +78,14 @@ export async function POST(request: Request) {
           xp_earned: result.xp_earned,
           new_xp: result.new_xp,
           new_level: result.new_level,
+          previous_level: previousLevel,
+          level_up: false,
         },
         { status: 400 }
       );
     }
+
+    const levelUp = result.new_level > previousLevel;
 
     return NextResponse.json({
       success: true,
@@ -68,6 +93,8 @@ export async function POST(request: Request) {
       xp_earned: result.xp_earned,
       new_xp: result.new_xp,
       new_level: result.new_level,
+      previous_level: previousLevel,
+      level_up: levelUp,
     });
   } catch (error) {
     console.error("Complete quest API error:", error);

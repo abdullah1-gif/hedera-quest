@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { getLevelProgress } from "@/lib/levelUtils";
+import { getLevelTitle } from "@/lib/levelTitles";
+import Achievements from "@/components/Achievements";
 
 type User = {
   id: string;
@@ -16,6 +19,7 @@ type User = {
 type CompletedQuest = {
   id: string;
   completed_at: string;
+  completion_period: string;
   quests: {
     title: string;
     category: string;
@@ -68,9 +72,10 @@ export default function DashboardPage() {
           await supabase
             .from("quest_completions")
             .select(`
-              id,
-              completed_at,
-              quests (
+  id,
+  completed_at,
+  completion_period,
+  quests (
                 title,
                 category,
                 difficulty,
@@ -88,7 +93,7 @@ export default function DashboardPage() {
             completionError
           );
         } else {
-          setCompletedQuests(completions ?? []);
+          setCompletedQuests((completions as unknown as CompletedQuest[]) ?? []);
         }
       } catch (err) {
         console.error("Dashboard error:", err);
@@ -140,44 +145,14 @@ export default function DashboardPage() {
     );
   }
 
-  const levelThresholds = [
-  { level: 1, xp: 0 },
-  { level: 2, xp: 100 },
-  { level: 3, xp: 250 },
-  { level: 4, xp: 500 },
-  { level: 5, xp: 850 },
-  { level: 6, xp: 1300 },
-  { level: 7, xp: 1850 },
-  { level: 8, xp: 2500 },
-  { level: 9, xp: 3250 },
-  { level: 10, xp: 4100 },
-];
-
-const currentLevel =
-  levelThresholds.findLast(
-    (threshold) => user.xp >= threshold.xp
-  ) ?? levelThresholds[0];
-
-const nextLevel =
-  levelThresholds.find(
-    (threshold) => threshold.level === currentLevel.level + 1
-  );
-
-const currentLevelXP = currentLevel.xp;
-
-const nextLevelXP = nextLevel?.xp ?? currentLevel.xp;
-
-const xpIntoLevel = user.xp - currentLevelXP;
-
-const xpNeededForLevel =
-  nextLevelXP - currentLevelXP;
-
-const progress = nextLevel
-  ? Math.min(
-      (xpIntoLevel / xpNeededForLevel) * 100,
-      100
-    )
-  : 100;
+  const {
+  currentLevel,
+  nextLevel,
+  progress,
+  xpIntoLevel,
+  xpNeededForLevel,
+  xpRemaining,
+} = getLevelProgress(user.xp);
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
@@ -232,14 +207,18 @@ const progress = nextLevel
             </div>
 
             <div className="rounded-2xl bg-white/10 px-8 py-5 text-center">
-              <p className="text-xs text-slate-400">
-                LEVEL
-              </p>
+  <p className="text-xs text-slate-400">
+    LEVEL
+  </p>
 
-              <p className="mt-1 text-3xl font-bold">
-                {currentLevel.level}
-              </p>
-            </div>
+  <p className="mt-1 text-3xl font-bold">
+    {currentLevel.level}
+  </p>
+
+  <p className="mt-1 text-sm font-semibold text-slate-300">
+    {getLevelTitle(currentLevel.level)}
+  </p>
+</div>
           </div>
         </div>
 
@@ -276,37 +255,113 @@ const progress = nextLevel
           </div>
         </div>
 
-        {/* XP Progress */}
-        <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-semibold">
-                Level Progress
-              </p>
+       {/* XP Progress */}
+<div className="mt-6 rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8">
+  <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+        Current Rank
+      </p>
 
-              <p className="mt-1 text-sm text-slate-400">
-  {nextLevel
-    ? `${xpIntoLevel} / ${xpNeededForLevel} XP`
-    : `${user.xp} XP`}
-</p>
-            </div>
-
-            <span className="text-sm text-slate-400">
-  {nextLevel
-    ? `Level ${currentLevel.level} → ${nextLevel.level}`
-    : "Max Level"}
-</span>
-          </div>
-
-          <div className="mt-5 h-3 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-white transition-all"
-              style={{
-                width: `${progress}%`,
-              }}
-            />
-          </div>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-3xl">
+          🐧
         </div>
+
+        <div>
+          <h2 className="text-2xl font-bold">
+            {getLevelTitle(currentLevel.level)}
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-400">
+            Level {currentLevel.level}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div className="sm:text-right">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+        Total XP
+      </p>
+
+      <p className="mt-1 text-3xl font-black">
+        {user.xp} XP
+      </p>
+    </div>
+  </div>
+
+  {/* Progress Header */}
+  <div className="mt-8 flex items-center justify-between text-sm">
+    <span className="font-medium text-slate-300">
+      {nextLevel
+        ? `Level ${currentLevel.level} → Level ${nextLevel.level}`
+        : "Maximum Level"}
+    </span>
+
+    <span className="font-semibold text-slate-300">
+      {nextLevel
+        ? `${xpIntoLevel} / ${xpNeededForLevel} XP`
+        : "MAX"}
+    </span>
+  </div>
+
+  {/* Progress Bar */}
+  <div className="mt-3 h-4 overflow-hidden rounded-full bg-white/10">
+    <div
+      className="h-full rounded-full bg-white transition-all duration-1000 ease-out"
+      style={{
+        width: `${progress}%`,
+      }}
+    />
+  </div>
+
+  {/* Progress Details */}
+  <div className="mt-4 flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <span className="text-slate-500">
+      {nextLevel
+        ? `${xpIntoLevel} XP earned in this level`
+        : "You have reached the maximum level"}
+    </span>
+
+    <span className="font-semibold text-slate-300">
+      {nextLevel
+        ? `${xpRemaining} XP until ${getLevelTitle(nextLevel.level)}`
+        : "🏆 Max Level"}
+    </span>
+  </div>
+
+  {/* Next Level Preview */}
+  {nextLevel && (
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-slate-500">
+            Next Rank
+          </p>
+
+          <p className="mt-1 font-semibold">
+            {getLevelTitle(nextLevel.level)}
+          </p>
+        </div>
+
+        <div className="text-right">
+          <p className="text-xs text-slate-500">
+            Required XP
+          </p>
+
+          <p className="mt-1 font-semibold">
+            {nextLevel.xp} XP
+          </p>
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
+{/* Achievements */}
+
+<Achievements userId={user.id} />
 
         {/* Completed Quests */}
         <div className="mt-10">
@@ -358,9 +413,23 @@ const progress = nextLevel
                             +{completion.quests.xp_reward} XP
                           </p>
 
-                          <p className="mt-1 text-xs text-slate-500">
-                            Completed
-                          </p>
+                         <p className="mt-1 text-xs text-slate-500">
+  {new Date(completion.completed_at).toLocaleDateString(
+    "en-US",
+    {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }
+  )}
+</p>
+{completion.completion_period !== "permanent" && (
+  <p className="mt-1 text-xs font-medium text-slate-400">
+    {completion.completion_period.startsWith("daily:")
+      ? "Daily Quest"
+      : "Weekly Quest"}
+  </p>
+)}
                         </div>
                       </div>
                     </>

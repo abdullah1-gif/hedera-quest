@@ -1,6 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import ConnectWallet from "@/components/ConnectWallet";
+import QuestList from "@/components/QuestList";
+import QuestOverview from "@/components/QuestOverview";
+import SpecialQuestList from "@/components/SpecialQuestList";
 
 type Quest = {
   id: string;
@@ -9,6 +12,9 @@ type Quest = {
   category: string;
   difficulty: string;
   xp_reward: number;
+  quest_type: string;
+  available_from: string | null;
+  available_until: string | null;
 };
 
 export default async function Home() {
@@ -22,13 +28,53 @@ export default async function Home() {
     console.error(error);
   }
 
+  const now = new Date();
+
+  const activeQuests = (quests ?? []).filter((quest) => {
+    if (quest.quest_type === "permanent") {
+      return true;
+    }
+
+    if (
+      !quest.available_from ||
+      !quest.available_until
+    ) {
+      return false;
+    }
+
+    const availableFrom = new Date(
+      quest.available_from
+    );
+
+    const availableUntil = new Date(
+      quest.available_until
+    );
+
+    return (
+      now >= availableFrom &&
+      now <= availableUntil
+    );
+  });
+
+  const dailyQuests = activeQuests.filter(
+    (quest) => quest.quest_type === "daily"
+  );
+
+  const weeklyQuests = activeQuests.filter(
+    (quest) => quest.quest_type === "weekly"
+  );
+
+  const permanentQuests = activeQuests.filter(
+    (quest) => quest.quest_type === "permanent"
+  );
+
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       {/* Navbar */}
+
       <nav className="border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          
-          {/* Logo */}
+
           <Link
             href="/"
             className="text-xl font-bold"
@@ -36,8 +82,8 @@ export default async function Home() {
             Hedera Quest
           </Link>
 
-          {/* Navigation */}
           <div className="flex items-center gap-3">
+
             <Link
               href="/leaderboard"
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
@@ -53,12 +99,17 @@ export default async function Home() {
             </Link>
 
             <ConnectWallet />
+
           </div>
         </div>
       </nav>
 
       <section className="mx-auto max-w-6xl px-6 py-20">
+
+        {/* Hero */}
+
         <div className="max-w-3xl">
+
           <div className="mb-6 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300">
             Learn • Explore • Complete • Earn
           </div>
@@ -71,53 +122,91 @@ export default async function Home() {
             Complete quests, earn XP, unlock achievements, and build
             your Hedera reputation.
           </p>
+
         </div>
+
+        {/* Quest Overview */}
 
         <div className="mt-16">
+
           <h2 className="text-3xl font-bold">
-            Available Quests
+            Quest Overview
           </h2>
 
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {quests?.map((quest: Quest) => (
-              <div
-                key={quest.id}
-                className="rounded-2xl border border-white/10 bg-white/5 p-6"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-300">
-                    {quest.category}
-                  </span>
+          <QuestOverview
+            quests={activeQuests}
+          />
 
-                  <span className="text-sm text-slate-400">
-                    {quest.difficulty}
-                  </span>
-                </div>
+        </div>
 
-                <h3 className="mt-5 text-xl font-semibold">
-                  {quest.title}
-                </h3>
+        {/* Daily Challenges */}
 
-                <p className="mt-3 text-sm leading-6 text-slate-400">
-                  {quest.description}
+        {dailyQuests.length > 0 && (
+          <div className="mt-14">
+
+            <div className="flex items-end justify-between">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                  Daily Challenge
                 </p>
 
-                <div className="mt-6 flex items-center justify-between">
-                  <span className="font-semibold">
-                    +{quest.xp_reward} XP
-                  </span>
+                <h2 className="mt-2 text-3xl font-bold">
+                  🔥 Today&apos;s Quest
+                </h2>
 
-                  <Link
-                    href={`/quests/${quest.id}`}
-                    className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
-                  >
-                    Start Quest
-                  </Link>
-                </div>
+                <p className="mt-2 text-slate-400">
+                  Complete today&apos;s challenge and earn bonus XP.
+                </p>
               </div>
-            ))}
+            </div>
+
+            <SpecialQuestList quests={dailyQuests} />
+
           </div>
+        )}
+        
+        {/* Weekly Challenges */}
+
+        {weeklyQuests.length > 0 && (
+          <div className="mt-14">
+
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                Weekly Challenge
+              </p>
+
+              <h2 className="mt-2 text-3xl font-bold">
+                🏆 This Week&apos;s Quest
+              </h2>
+
+              <p className="mt-2 text-slate-400">
+                Take on the weekly challenge for a bigger XP reward.
+              </p>
+            </div>
+
+            <SpecialQuestList quests={weeklyQuests} />
+            
+            </div>
+        )}
+
+        {/* Permanent Quests */}
+
+        <div className="mt-16">
+
+          <h2 className="text-3xl font-bold">
+            All Quests
+          </h2>
+
+          <p className="mt-2 text-slate-400">
+            Explore the full collection of permanent Hedera quests.
+          </p>
+
+          <QuestList
+            quests={permanentQuests}
+          />
+
         </div>
+
       </section>
     </main>
   );
