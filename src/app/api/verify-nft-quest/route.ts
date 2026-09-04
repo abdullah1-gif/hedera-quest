@@ -4,29 +4,35 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const tokenId = body.tokenId?.trim();
+    const tokenId =
+      typeof body.tokenId === "string"
+        ? body.tokenId.trim()
+        : "";
 
     if (!tokenId) {
       return NextResponse.json(
         {
           success: false,
-          message: "NFT token ID is required.",
+          message: "NFT Token ID is required.",
         },
         { status: 400 }
       );
     }
 
-    // Hedera token IDs look like 0.0.xxxxx
+    // Valid Hedera Token ID format:
+    // 0.0.123456
     if (!/^0\.0\.\d+$/.test(tokenId)) {
       return NextResponse.json(
         {
           success: false,
-          message: "Please enter a valid Hedera token ID.",
+          message:
+            "Please enter a valid Hedera Token ID, for example 0.0.123456.",
         },
         { status: 400 }
       );
     }
 
+    // Query Hedera Testnet Mirror Node
     const mirrorNodeUrl =
       `https://testnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
 
@@ -42,7 +48,7 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "NFT/token could not be found on Hedera Testnet.",
+            "This token could not be found on Hedera Testnet.",
         },
         { status: 400 }
       );
@@ -50,6 +56,7 @@ export async function POST(request: Request) {
 
     const token = await response.json();
 
+    // Make sure Mirror Node returned a real token
     if (!token.token_id) {
       return NextResponse.json(
         {
@@ -60,13 +67,25 @@ export async function POST(request: Request) {
       );
     }
 
+    // NFT-only verification
+    if (token.type !== "NON_FUNGIBLE_UNIQUE") {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "This is not an NFT. Please enter a Hedera NFT Token ID.",
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      message: "Hedera NFT/token verified successfully.",
+      message: "Hedera NFT verified successfully.",
       tokenId: token.token_id,
-      name: token.name || "Hedera Token",
+      name: token.name || "Unnamed NFT Collection",
       symbol: token.symbol || "",
-      type: token.type || "NON_FUNGIBLE_UNIQUE",
+      type: token.type,
     });
   } catch (error) {
     console.error("NFT verification error:", error);
@@ -74,7 +93,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to verify the NFT right now.",
+        message:
+          "Unable to verify the NFT right now. Please try again.",
       },
       { status: 500 }
     );

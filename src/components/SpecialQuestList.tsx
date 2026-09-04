@@ -18,15 +18,39 @@ type SpecialQuestListProps = {
   quests: Quest[];
 };
 
-function getCurrentCompletionPeriod(questType: string) {
+/**
+ * Returns the completion period for the current UTC date/week.
+ *
+ * Daily:
+ * daily:2026-09-04
+ *
+ * Weekly:
+ * weekly:2026-W36
+ *
+ * Permanent:
+ * permanent
+ */
+function getCurrentCompletionPeriod(
+  questType: string
+): string {
   const now = new Date();
 
+  // DAILY
   if (questType === "daily") {
-    return `daily:${now.toISOString().slice(0, 10)}`;
+    const year = now.getUTCFullYear();
+    const month = String(
+      now.getUTCMonth() + 1
+    ).padStart(2, "0");
+    const day = String(
+      now.getUTCDate()
+    ).padStart(2, "0");
+
+    return `daily:${year}-${month}-${day}`;
   }
 
+  // WEEKLY
   if (questType === "weekly") {
-    const tempDate = new Date(
+    const date = new Date(
       Date.UTC(
         now.getUTCFullYear(),
         now.getUTCMonth(),
@@ -34,40 +58,41 @@ function getCurrentCompletionPeriod(questType: string) {
       )
     );
 
-    const day = tempDate.getUTCDay();
+    // ISO weekday:
+    // Monday = 1
+    // Tuesday = 2
+    // ...
+    // Sunday = 7
+    const day = date.getUTCDay() || 7;
 
-    const daysToThursday = day === 0 ? 4 : 4 - day;
-
-    tempDate.setUTCDate(
-      tempDate.getUTCDate() + daysToThursday
+    // Move to Thursday of the current ISO week
+    date.setUTCDate(
+      date.getUTCDate() + 4 - day
     );
 
-    const year = tempDate.getUTCFullYear();
+    const isoYear = date.getUTCFullYear();
 
-    const firstThursday = new Date(
-      Date.UTC(year, 0, 4)
+    const yearStart = new Date(
+      Date.UTC(isoYear, 0, 1)
     );
 
-    const firstThursdayDay = firstThursday.getUTCDay();
-
-    const firstWeekThursday = new Date(firstThursday);
-
-    firstWeekThursday.setUTCDate(
-      firstThursday.getUTCDate() +
-        (4 - firstThursdayDay)
+    const weekNumber = Math.ceil(
+      (
+        (
+          date.getTime() -
+          yearStart.getTime()
+        ) /
+          86400000 +
+          1
+      ) / 7
     );
 
-    const weekNumber =
-      Math.floor(
-        (tempDate.getTime() - firstWeekThursday.getTime()) /
-          (7 * 24 * 60 * 60 * 1000)
-      ) + 1;
-
-    return `weekly:${year}-W${String(
+    return `weekly:${isoYear}-W${String(
       weekNumber
     ).padStart(2, "0")}`;
   }
 
+  // PERMANENT
   return "permanent";
 }
 
@@ -77,77 +102,125 @@ export default function SpecialQuestList({
   const [completedQuestIds, setCompletedQuestIds] =
     useState<string[]>([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
 
   useEffect(() => {
-    async function loadCompletedQuests() {
-      try {
-        const walletAddress = localStorage.getItem(
-          "hedera_wallet_address"
-        );
+    let cancelled = false;
 
+    async function loadCompletedQuests() {
+      setLoading(true);
+
+      try {
+        const walletAddress =
+          localStorage.getItem(
+            "hedera_wallet_address"
+          );
+
+        // Wallet not connected
         if (!walletAddress) {
-          setCompletedQuestIds([]);
+          if (!cancelled) {
+            setCompletedQuestIds([]);
+          }
+
           return;
         }
 
+        // Find user
         const { data: user, error: userError } =
           await supabase
             .from("users")
             .select("id")
-            .eq("wallet_address", walletAddress)
+            .eq(
+              "wallet_address",
+              walletAddress
+            )
             .single();
 
         if (userError || !user) {
-          setCompletedQuestIds([]);
+          console.error(
+            "Special quest user error:",
+            userError
+          );
+
+          if (!cancelled) {
+            setCompletedQuestIds([]);
+          }
+
           return;
         }
 
-        const questPeriods = quests.map((quest) => ({
-          id: quest.id,
-          period: getCurrentCompletionPeriod(quest.quest_type),
-        }));
+        // Get all completions for this user
+        const {
+          data: completions,
+          error: completionError,
+        } = await supabase
+          .from("quest_completions")
+          .select(
+            "quest_id, completion_period"
+          )
+          .eq("user_id", user.id);
 
-        const { data: completions, error } =
-          await supabase
-            .from("quest_completions")
-            .select("quest_id, completion_period")
-            .eq("user_id", user.id);
-
-        if (error) {
+        if (completionError) {
           console.error(
             "Special quest completion error:",
-            error
+            completionError
           );
+
+          if (!cancelled) {
+            setCompletedQuestIds([]);
+          }
+
           return;
         }
 
-        const completedIds = (completions ?? [])
-          .filter((completion) => {
-            const quest = questPeriods.find(
-              (item) => item.id === completion.quest_id
-            );
+        /**
+         * Determine which currently displayed quests
+         * were completed during their CURRENT period.
+         */
+        const completedIds = quests
+          .filter((quest) => {
+            const currentPeriod =
+              getCurrentCompletionPeriod(
+                quest.quest_type
+              );
 
-            if (!quest) return false;
-
-            return (
-              completion.completion_period === quest.period
+            return (completions ?? []).some(
+              (completion) =>
+                completion.quest_id ===
+                  quest.id &&
+                completion.completion_period ===
+                  currentPeriod
             );
           })
-          .map((completion) => completion.quest_id);
+          .map((quest) => quest.id);
 
-        setCompletedQuestIds(completedIds);
+        if (!cancelled) {
+          setCompletedQuestIds(
+            completedIds
+          );
+        }
       } catch (error) {
         console.error(
           "Load special quest completions error:",
           error
         );
+
+        if (!cancelled) {
+          setCompletedQuestIds([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadCompletedQuests();
+
+    return () => {
+      cancelled = true;
+    };
   }, [quests]);
 
   if (loading) {
@@ -158,14 +231,23 @@ export default function SpecialQuestList({
     );
   }
 
+  if (quests.length === 0) {
+    return null;
+  }
+
   return (
     <div className="mt-6 grid gap-5 sm:grid-cols-2">
       {quests.map((quest) => {
         const completed =
-          completedQuestIds.includes(quest.id);
+          completedQuestIds.includes(
+            quest.id
+          );
 
         const isDaily =
           quest.quest_type === "daily";
+
+        const isWeekly =
+          quest.quest_type === "weekly";
 
         return (
           <div
@@ -176,7 +258,8 @@ export default function SpecialQuestList({
                 : "border-white/10 bg-white/5 hover:bg-white/10"
             }`}
           >
-            <div className="flex items-center justify-between">
+            {/* Top Row */}
+            <div className="flex items-center justify-between gap-4">
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs capitalize text-slate-300">
                 {quest.category}
               </span>
@@ -194,15 +277,18 @@ export default function SpecialQuestList({
               </span>
             </div>
 
+            {/* Title */}
             <h3 className="mt-5 text-2xl font-bold">
               {quest.title}
             </h3>
 
+            {/* Description */}
             <p className="mt-3 leading-7 text-slate-400">
               {quest.description}
             </p>
 
-            <div className="mt-6 flex items-center justify-between">
+            {/* Bottom Row */}
+            <div className="mt-6 flex items-center justify-between gap-4">
               <span className="text-sm capitalize text-slate-500">
                 {quest.difficulty}
               </span>
@@ -218,10 +304,33 @@ export default function SpecialQuestList({
                 >
                   {isDaily
                     ? "Start Daily Quest"
-                    : "Start Weekly Quest"}
+                    : isWeekly
+                      ? "Start Weekly Quest"
+                      : "Start Quest"}
                 </Link>
               )}
             </div>
+
+            {/* Completion Period Info */}
+            {completed && isDaily && (
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <p className="text-xs text-slate-500">
+                  Daily quest completed for
+                  today. A new daily quest will
+                  be available after the next
+                  rotation.
+                </p>
+              </div>
+            )}
+
+            {completed && isWeekly && (
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <p className="text-xs text-slate-500">
+                  Weekly quest completed for
+                  this week.
+                </p>
+              </div>
+            )}
           </div>
         );
       })}

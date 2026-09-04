@@ -25,16 +25,27 @@ export default async function Home() {
     .order("created_at", { ascending: true });
 
   if (error) {
-    console.error(error);
+    console.error("Quest loading error:", error);
   }
 
   const now = new Date();
 
-  const activeQuests = (quests ?? []).filter((quest) => {
-    if (quest.quest_type === "permanent") {
+  /*
+   * Check whether a quest is currently available.
+   */
+  const isQuestAvailable = (quest: Quest) => {
+    const questType = quest.quest_type?.toLowerCase();
+
+    /*
+     * Permanent quests are always available.
+     */
+    if (questType === "permanent") {
       return true;
     }
 
+    /*
+     * Daily and weekly quests need an availability window.
+     */
     if (
       !quest.available_from ||
       !quest.available_until
@@ -54,22 +65,51 @@ export default async function Home() {
       now >= availableFrom &&
       now <= availableUntil
     );
-  });
+  };
 
+  /*
+   * Only active + currently available quests.
+   */
+  const activeQuests = (quests ?? []).filter(
+    (quest) => isQuestAvailable(quest as Quest)
+  );
+
+  /*
+   * Quest type filtering.
+   *
+   * toLowerCase() makes this work even if Supabase contains
+   * Daily / DAILY / daily etc.
+   */
   const dailyQuests = activeQuests.filter(
-    (quest) => quest.quest_type === "daily"
+    (quest) =>
+      quest.quest_type?.toLowerCase() === "daily"
   );
 
   const weeklyQuests = activeQuests.filter(
-    (quest) => quest.quest_type === "weekly"
+    (quest) =>
+      quest.quest_type?.toLowerCase() === "weekly"
   );
 
   const permanentQuests = activeQuests.filter(
-    (quest) => quest.quest_type === "permanent"
+    (quest) =>
+      quest.quest_type?.toLowerCase() === "permanent"
   );
+
+  /*
+   * Debug information.
+   *
+   * Check your browser/server terminal if Daily Quest
+   * still doesn't appear.
+   */
+  console.log("Total quests:", quests?.length ?? 0);
+  console.log("Active quests:", activeQuests.length);
+  console.log("Daily quests:", dailyQuests.length);
+  console.log("Weekly quests:", weeklyQuests.length);
+  console.log("Permanent quests:", permanentQuests.length);
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
+
       {/* Navbar */}
 
       <nav className="border-b border-white/10">
@@ -146,6 +186,7 @@ export default async function Home() {
 
             <div className="flex items-end justify-between">
               <div>
+
                 <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                   Daily Challenge
                 </p>
@@ -157,20 +198,24 @@ export default async function Home() {
                 <p className="mt-2 text-slate-400">
                   Complete today&apos;s challenge and earn bonus XP.
                 </p>
+
               </div>
             </div>
 
-            <SpecialQuestList quests={dailyQuests} />
+            <SpecialQuestList
+              quests={dailyQuests}
+            />
 
           </div>
         )}
-        
+
         {/* Weekly Challenges */}
 
         {weeklyQuests.length > 0 && (
           <div className="mt-14">
 
             <div>
+
               <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
                 Weekly Challenge
               </p>
@@ -182,11 +227,14 @@ export default async function Home() {
               <p className="mt-2 text-slate-400">
                 Take on the weekly challenge for a bigger XP reward.
               </p>
+
             </div>
 
-            <SpecialQuestList quests={weeklyQuests} />
-            
-            </div>
+            <SpecialQuestList
+              quests={weeklyQuests}
+            />
+
+          </div>
         )}
 
         {/* Permanent Quests */}

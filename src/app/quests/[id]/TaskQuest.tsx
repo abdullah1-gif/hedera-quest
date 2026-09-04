@@ -18,13 +18,13 @@ const taskData = {
     url: "https://hashscan.io/testnet/token",
   },
 
-explorer: 
-{    icon: "🔎",
+  explorer: {
+    icon: "🔎",
     title: "Hedera Explorer",
     description:
       "Explore the Hedera network using HashScan and discover accounts, transactions, tokens, and network activity.",
     button: "Open Hedera Explorer",
-    url: "https://hashscan.io/testnet",
+    url: "https://hashscan.io/testnet/tokens/nfts",
   },
 
   defi: {
