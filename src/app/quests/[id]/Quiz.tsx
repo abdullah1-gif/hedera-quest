@@ -75,6 +75,43 @@ if (
   );
 }
 
+if (questions.length === 0) {
+  return (
+    <div className="mt-8 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-6">
+      <p className="font-semibold text-yellow-400">
+        No questions available for this quest.
+      </p>
+
+      <p className="mt-2 text-sm text-slate-400">
+        This quest does not have any quiz questions yet.
+      </p>
+    </div>
+  );
+}
+
+if (!currentQuestion) {
+  return (
+    <div className="mt-8 rounded-2xl border border-red-500/30 bg-red-500/10 p-6">
+      <p className="font-semibold text-red-400">
+        Unable to load the current question.
+      </p>
+
+      <button
+        onClick={() => {
+          setCurrentIndex(0);
+          setSelectedOption(null);
+          setResult(null);
+          setScore(0);
+          setFinished(false);
+        }}
+        className="mt-4 rounded-xl bg-white px-5 py-2.5 font-semibold text-slate-950"
+      >
+        Restart Quest
+      </button>
+    </div>
+  );
+}
+
   const options = [
     { key: "A", text: currentQuestion.option_a },
     { key: "B", text: currentQuestion.option_b },
@@ -181,7 +218,9 @@ setFinished(true);
       return;
     }
 
-    setCurrentIndex((previous) => previous + 1);
+    setCurrentIndex((previous) =>
+  Math.min(previous + 1, questions.length - 1)
+);
     setSelectedOption(null);
     setResult(null);
   }

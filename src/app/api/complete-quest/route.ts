@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
@@ -8,6 +8,12 @@ export async function POST(request: Request) {
     const walletAddress = body.walletAddress;
     const questId = body.questId;
     const transactionId = body.transactionId;
+
+console.log("========== COMPLETE QUEST API ==========");
+console.log("walletAddress:", walletAddress);
+console.log("questId:", questId);
+console.log("transactionId:", transactionId);
+console.log("========================================");
 
     if (!walletAddress || !questId) {
       return NextResponse.json(
@@ -19,10 +25,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // Get the user's current level before completing the quest
-    const { data: user, error: userError } = await supabase
+    // Get user's current level using server-side admin client
+    const { data: user, error: userError } = await supabaseAdmin
       .from("users")
-      .select("level")
+      .select("id, level")
       .eq("wallet_address", walletAddress)
       .single();
 
@@ -40,11 +46,15 @@ export async function POST(request: Request) {
 
     const previousLevel = user.level;
 
-    const { data, error } = await supabase.rpc("complete_quest", {
-      p_wallet_address: walletAddress,
-      p_quest_id: questId,
-      p_transaction_id: transactionId || null,
-    });
+    // Complete quest using the SECURITY DEFINER function
+    const { data, error } = await supabaseAdmin.rpc(
+      "complete_quest",
+      {
+        p_wallet_address: walletAddress,
+        p_quest_id: questId,
+        p_transaction_id: transactionId || null,
+      }
+    );
 
     if (error) {
       console.error("Supabase RPC error:", error);
@@ -85,7 +95,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const levelUp = result.new_level > previousLevel;
+    const levelUp =
+      result.new_level > previousLevel;
 
     return NextResponse.json({
       success: true,
@@ -96,8 +107,12 @@ export async function POST(request: Request) {
       previous_level: previousLevel,
       level_up: levelUp,
     });
+
   } catch (error) {
-    console.error("Complete quest API error:", error);
+    console.error(
+      "Complete quest API error:",
+      error
+    );
 
     return NextResponse.json(
       {

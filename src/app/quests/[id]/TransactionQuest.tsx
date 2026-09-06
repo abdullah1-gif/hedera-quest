@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { appKit } from "@/lib/appkit";
+import { appKit } from "@/lib/reown";
 import { getLevelTitle } from "@/lib/levelTitles";
 import {
   TransferTransaction,
@@ -37,6 +37,37 @@ const [xpEarned, setXpEarned] = useState<number | null>(null);
     try {
       const provider = appKit.getWalletProvider() as any;
 
+console.log("========== HEDERA WALLET DEBUG ==========");
+console.log("Provider:", provider);
+console.log("Session:", provider?.session);
+console.log(
+  "Native transaction method:",
+  typeof provider?.hedera_signAndExecuteTransaction
+);
+console.log("==========================================");
+
+if (!provider) {
+  setMessage("Wallet provider not available. Please reconnect HashPack.");
+  return;
+}
+
+if (!provider.session) {
+  setMessage(
+    "Native Hedera session not found. Please reconnect using WalletConnect."
+  );
+  return;
+}
+
+if (
+  typeof provider.hedera_signAndExecuteTransaction !==
+  "function"
+) {
+  setMessage(
+    "Native Hedera transaction provider is not available."
+  );
+  return;
+}
+      
 if (!provider) {
   setMessage("Please connect your HashPack wallet first.");
   return;
@@ -47,7 +78,8 @@ if (!provider.session) {
   return;
 }
 
-
+console.log("Provider:", provider);
+console.log("Session:", provider.session);
 
       const walletAddress = localStorage.getItem(
         "hedera_wallet_address"
@@ -134,6 +166,12 @@ if (!receiverAccountId) {
         );
         return;
       }
+
+console.log("========== QUEST DEBUG ==========");
+console.log("questId:", questId);
+console.log("walletAddress:", senderAccountId.toString());
+console.log("transactionId:", transactionId);
+console.log("=================================");
 
       setMessage(
         "Transaction successful! Verifying quest..."

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import Quiz from "./Quiz";
 import QuestGuard from "@/components/QuestGuard";
 
@@ -43,13 +44,27 @@ export default async function QuestPage({
     notFound();
   }
 
-  const { data: questions } = await supabase
-    .from("quest_questions")
-    .select(
-      "id, question, option_a, option_b, option_c, option_d"
-    )
-    .eq("quest_id", id)
-    .order("created_at", { ascending: true });
+  /*
+    IMPORTANT:
+    Quiz questions are fetched server-side.
+    We do NOT expose correct_option to the browser.
+  */
+
+  const { data: questions, error: questionsError } =
+    await supabaseAdmin
+      .from("quest_questions")
+      .select(
+        "id, question, option_a, option_b, option_c, option_d"
+      )
+      .eq("quest_id", id)
+      .order("created_at", { ascending: true });
+
+  if (questionsError) {
+    console.error(
+      "Quest questions error:",
+      questionsError
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
@@ -123,7 +138,7 @@ export default async function QuestPage({
           <QuestGuard questId={quest.id}>
 
             <Quiz
-              questions={questions ?? []}
+              questions={(questions ?? []) as Question[]}
               questId={quest.id}
               verificationType={quest.verification_type}
             />

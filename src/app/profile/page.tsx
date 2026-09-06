@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -16,7 +16,7 @@ type UserProfile = {
   created_at: string;
 };
 
-export default function ProfilePage() {
+function ProfilePageContent() {
   const searchParams = useSearchParams();
   const profileUserId = searchParams.get("user");
 
@@ -542,5 +542,23 @@ export default function ProfilePage() {
 
       </section>
     </main>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-slate-950 text-white">
+          <div className="mx-auto max-w-4xl px-6 py-20 text-center">
+            <p className="text-slate-400">
+              Loading profile...
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <ProfilePageContent />
+    </Suspense>
   );
 }

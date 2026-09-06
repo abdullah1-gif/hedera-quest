@@ -13,7 +13,9 @@ if (!projectId) {
   );
 }
 
-const networks = [hederaTestnet];
+const networks = [
+  hederaTestnet,
+] as any;
 
 const wagmiAdapter = new WagmiAdapter({
   networks,

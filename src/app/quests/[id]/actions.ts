@@ -1,13 +1,13 @@
 "use server";
 
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function checkAnswer(
   questId: string,
   questionId: string,
   selectedOption: string
 ) {
-  const { data: question, error } = await supabase
+  const { data: question, error } = await supabaseAdmin
     .from("quest_questions")
     .select("correct_option")
     .eq("id", questionId)

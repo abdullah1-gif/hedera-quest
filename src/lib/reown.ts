@@ -44,7 +44,6 @@ export const appKit = createAppKit({
 
   // Hedera package ka current example yahan
   // type mismatch ko suppress karta hai.
-  // @ts-expect-error expected type mismatch
   universalProvider,
 
   projectId,
@@ -54,8 +53,6 @@ export const appKit = createAppKit({
     HederaChainDefinition.Native.Testnet,
     HederaChainDefinition.Native.Mainnet,
   ],
-
-  defaultChain: HederaChainDefinition.Native.Testnet,
 
   features: {
     analytics: false,
