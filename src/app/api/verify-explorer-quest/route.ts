@@ -19,9 +19,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // Expected format:
-    // 0.0.5180265@1788556613.816448184
-
+    // Hedera Transaction ID:
+    // 0.0.123456@1750000000.123456789
     const match = transactionId.match(
       /^(0\.0\.\d+)@(\d+)\.(\d+)$/
     );
@@ -31,7 +30,7 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "Please enter a valid Hedera Transaction ID.",
+            "Please enter a valid Hedera Transaction ID. Example: 0.0.123456@1750000000.123456789",
         },
         { status: 400 }
       );
@@ -42,18 +41,14 @@ export async function POST(request: Request) {
     const nanos = match[3];
 
     // Mirror Node format:
-    // 0.0.5180265-1788556613-816448184
-
+    // 0.0.123456-1750000000-123456789
     const mirrorTransactionId =
       `${accountId}-${seconds}-${nanos}`;
 
     const mirrorNodeUrl =
       `https://testnet.mirrornode.hedera.com/api/v1/transactions/${mirrorTransactionId}`;
 
-    console.log(
-      "Mirror Node URL:",
-      mirrorNodeUrl
-    );
+    console.log("Mirror Node URL:", mirrorNodeUrl);
 
     const response = await fetch(mirrorNodeUrl, {
       headers: {

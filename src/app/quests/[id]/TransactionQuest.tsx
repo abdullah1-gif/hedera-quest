@@ -24,66 +24,78 @@ export default function TransactionQuest({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-const [levelUp, setLevelUp] = useState(false);
-const [newLevel, setNewLevel] = useState<number | null>(null);
-const [previousLevel, setPreviousLevel] =
-  useState<number | null>(null);
-const [xpEarned, setXpEarned] = useState<number | null>(null);
+  const [levelUp, setLevelUp] = useState(false);
+  const [newLevel, setNewLevel] =
+    useState<number | null>(null);
+  const [previousLevel, setPreviousLevel] =
+    useState<number | null>(null);
+  const [xpEarned, setXpEarned] =
+    useState<number | null>(null);
 
   async function completeTransaction() {
     setLoading(true);
     setMessage("");
+    setLevelUp(false);
+    setNewLevel(null);
+    setPreviousLevel(null);
+    setXpEarned(null);
 
     try {
-      const provider = appKit.getWalletProvider() as any;
+      /*
+       * 1. Get connected wallet provider
+       */
 
-console.log("========== HEDERA WALLET DEBUG ==========");
-console.log("Provider:", provider);
-console.log("Session:", provider?.session);
-console.log(
-  "Native transaction method:",
-  typeof provider?.hedera_signAndExecuteTransaction
-);
-console.log("==========================================");
+      const provider =
+        appKit.getWalletProvider() as any;
 
-if (!provider) {
-  setMessage("Wallet provider not available. Please reconnect HashPack.");
-  return;
-}
-
-if (!provider.session) {
-  setMessage(
-    "Native Hedera session not found. Please reconnect using WalletConnect."
-  );
-  return;
-}
-
-if (
-  typeof provider.hedera_signAndExecuteTransaction !==
-  "function"
-) {
-  setMessage(
-    "Native Hedera transaction provider is not available."
-  );
-  return;
-}
-      
-if (!provider) {
-  setMessage("Please connect your HashPack wallet first.");
-  return;
-}
-
-if (!provider.session) {
-  setMessage("Please connect your HashPack wallet first.");
-  return;
-}
-
-console.log("Provider:", provider);
-console.log("Session:", provider.session);
-
-      const walletAddress = localStorage.getItem(
-        "hedera_wallet_address"
+      console.log(
+        "========== HEDERA WALLET DEBUG =========="
       );
+      console.log("Provider:", provider);
+      console.log(
+        "Session:",
+        provider?.session
+      );
+      console.log(
+        "Native transaction method:",
+        typeof provider?.hedera_signAndExecuteTransaction
+      );
+      console.log(
+        "=========================================="
+      );
+
+      if (!provider) {
+        setMessage(
+          "Wallet provider not available. Please reconnect HashPack."
+        );
+        return;
+      }
+
+      if (!provider.session) {
+        setMessage(
+          "Native Hedera session not found. Please reconnect using WalletConnect."
+        );
+        return;
+      }
+
+      if (
+        typeof provider.hedera_signAndExecuteTransaction !==
+        "function"
+      ) {
+        setMessage(
+          "Native Hedera transaction provider is not available."
+        );
+        return;
+      }
+
+      /*
+       * 2. Get wallet address
+       */
+
+      const walletAddress =
+        localStorage.getItem(
+          "hedera_wallet_address"
+        );
 
       if (!walletAddress) {
         setMessage(
@@ -92,70 +104,78 @@ console.log("Session:", provider.session);
         return;
       }
 
-if (!provider.session) {
-  throw new Error("HashPack wallet is not connected.");
-}
+      /*
+       * 3. Convert wallet address to Hedera AccountId
+       */
+
+      const senderAccountId =
+        AccountId.fromString(walletAddress);
 
       /*
-       * User's Hedera account.
-       * Example: 0.0.10297065
+       * Quest receiver
        */
-      const senderAccountId = AccountId.fromString(
-        walletAddress
+
+      const receiverAccountId =
+        "0.0.10297065";
+
+      console.log(
+        "Quest receiver:",
+        receiverAccountId
       );
 
       /*
-       * Receiver account.
+       * 4. Create transaction
        *
-       * Put your TESTNET receiver account ID in .env.local:
-       *
-       * NEXT_PUBLIC_QUEST_RECEIVER_ID=0.0.xxxxx
+       * Exactly 0.01 HBAR
        */
-      const receiverAccountId = "0.0.10297065";
 
-console.log("Quest receiver:", receiverAccountId);
-
-if (!receiverAccountId) {
-  setMessage("Quest receiver account is not configured.");
-  setLoading(false);
-  return;
-}
-
-      /*
-       * Send only 0.01 HBAR.
-       */
-     const transaction = new TransferTransaction()
-  .addHbarTransfer(
-    senderAccountId,
-    new Hbar(-0.01)
-  )
-  .addHbarTransfer(
-    receiverAccountId,
-    new Hbar(0.01)
-  )
-  .setTransactionMemo(`Hedera Quest: ${questId}`)
-  .setTransactionId(
-    TransactionId.generate(senderAccountId)
-  );
+      const transaction =
+        new TransferTransaction()
+          .addHbarTransfer(
+            senderAccountId,
+            new Hbar(-0.01)
+          )
+          .addHbarTransfer(
+            receiverAccountId,
+            new Hbar(0.01)
+          )
+          .setTransactionMemo(
+            `Hedera Quest: ${questId}`
+          )
+          .setTransactionId(
+            TransactionId.generate(
+              senderAccountId
+            )
+          );
 
       setMessage(
         "Please confirm the 0.01 HBAR transaction in HashPack..."
       );
 
       /*
-       * Native Hedera WalletConnect transaction.
+       * 5. Ask HashPack to sign and execute
        */
+
       const result =
-        await provider.hedera_signAndExecuteTransaction({
-          signerAccountId: `hedera:testnet:${senderAccountId.toString()}`,
-          transactionList:
-            transactionToBase64String(transaction),
-        });
+        await provider.hedera_signAndExecuteTransaction(
+          {
+            signerAccountId: `hedera:testnet:${senderAccountId.toString()}`,
+
+            transactionList:
+              transactionToBase64String(
+                transaction
+              ),
+          }
+        );
 
       console.log(
         "Hedera transaction result:",
         result
       );
+
+      /*
+       * 6. Get transaction ID
+       */
 
       const transactionId =
         result?.transactionId;
@@ -167,55 +187,162 @@ if (!receiverAccountId) {
         return;
       }
 
-console.log("========== QUEST DEBUG ==========");
-console.log("questId:", questId);
-console.log("walletAddress:", senderAccountId.toString());
-console.log("transactionId:", transactionId);
-console.log("=================================");
-
-      setMessage(
-        "Transaction successful! Verifying quest..."
+      console.log(
+        "========== QUEST DEBUG =========="
+      );
+      console.log(
+        "questId:",
+        questId
+      );
+      console.log(
+        "walletAddress:",
+        senderAccountId.toString()
+      );
+      console.log(
+        "transactionId:",
+        transactionId
+      );
+      console.log(
+        "================================="
       );
 
       /*
-       * Tell our backend about the completed transaction.
+       * 7. VERIFY TRANSACTION
+       *
+       * We do NOT give XP yet.
        */
-      const response = await fetch(
-        "/api/complete-quest",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            walletAddress: senderAccountId.toString(),
-            questId,
-            transactionId: transactionId.toString(),
-          }),
-        }
+
+      setMessage(
+        "Transaction submitted. Verifying it on Hedera Testnet..."
       );
 
-      const data = await response.json();
+      const verifyResponse =
+        await fetch(
+          "/api/verify-transaction",
+          {
+            method: "POST",
 
-      if (!response.ok || !data.success) {
-        setMessage(
-          data.message ||
-            "Transaction succeeded, but quest verification failed."
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+
+            body: JSON.stringify({
+              walletAddress:
+                senderAccountId.toString(),
+
+              transactionId:
+                transactionId.toString(),
+            }),
+          }
         );
+
+      const verifyData =
+        await verifyResponse.json();
+
+      console.log(
+        "Transaction verification:",
+        verifyData
+      );
+
+      /*
+       * Verification failed
+       */
+
+      if (
+        !verifyResponse.ok ||
+        !verifyData.success
+      ) {
+        setMessage(
+          verifyData.message ||
+            "Transaction verification failed."
+        );
+
         return;
       }
 
-      setXpEarned(data.xp_earned);
+      /*
+       * Transaction is now verified.
+       */
 
-if (data.level_up) {
-  setLevelUp(true);
-  setPreviousLevel(data.previous_level);
-  setNewLevel(data.new_level);
-}
+      setMessage(
+        "Transaction verified successfully! Completing quest..."
+      );
 
-setMessage(
-  `Quest completed successfully! +${data.xp_earned} XP 🎉`
-);
+      /*
+       * 8. ONLY NOW complete quest
+       */
+
+      const response =
+        await fetch(
+          "/api/complete-quest",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type":
+                "application/json",
+            },
+
+            body: JSON.stringify({
+              walletAddress:
+                senderAccountId.toString(),
+
+              questId,
+
+              transactionId:
+                transactionId.toString(),
+            }),
+          }
+        );
+
+      const data =
+        await response.json();
+
+      console.log(
+        "Quest completion response:",
+        data
+      );
+
+      /*
+       * Quest completion failed
+       */
+
+      if (
+        !response.ok ||
+        !data.success
+      ) {
+        setMessage(
+          data.message ||
+            "Transaction was verified, but quest completion failed."
+        );
+
+        return;
+      }
+
+      /*
+       * 9. XP / Level data
+       */
+
+      setXpEarned(
+        data.xp_earned
+      );
+
+      if (data.level_up) {
+        setLevelUp(true);
+
+        setPreviousLevel(
+          data.previous_level
+        );
+
+        setNewLevel(
+          data.new_level
+        );
+      }
+
+      setMessage(
+        `Quest completed successfully! +${data.xp_earned} XP 🎉`
+      );
 
     } catch (error: any) {
       console.error(
@@ -245,6 +372,7 @@ setMessage(
 
   return (
     <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-6">
+
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-2xl">
         ⚡
       </div>
@@ -260,10 +388,12 @@ setMessage(
       </p>
 
       <div className="mt-6 space-y-3">
+
         <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-xs text-slate-500">
             STEP 1
           </p>
+
           <p className="mt-1 font-medium">
             Connect your HashPack wallet
           </p>
@@ -273,6 +403,7 @@ setMessage(
           <p className="text-xs text-slate-500">
             STEP 2
           </p>
+
           <p className="mt-1 font-medium">
             Send 0.01 HBAR on Testnet
           </p>
@@ -282,10 +413,12 @@ setMessage(
           <p className="text-xs text-slate-500">
             STEP 3
           </p>
+
           <p className="mt-1 font-medium">
             Verify transaction and earn XP
           </p>
         </div>
+
       </div>
 
       <button
@@ -298,39 +431,41 @@ setMessage(
           : "Start HBAR Transaction"}
       </button>
 
-{levelUp && newLevel && (
-  <div className="mt-6 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 text-center shadow-2xl">
-    <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
-      🏆
-    </div>
+      {levelUp && newLevel && (
+        <div className="mt-6 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 text-center shadow-2xl">
 
-    <p className="mt-5 text-sm font-bold uppercase tracking-[0.3em] text-yellow-400">
-      Level Up!
-    </p>
+          <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
+            🏆
+          </div>
 
-    {previousLevel && (
-      <p className="mt-3 text-lg font-semibold text-slate-400">
-        Level {previousLevel} → Level {newLevel}
-      </p>
-    )}
+          <p className="mt-5 text-sm font-bold uppercase tracking-[0.3em] text-yellow-400">
+            Level Up!
+          </p>
 
-    <h3 className="mt-2 text-4xl font-black">
-      {getLevelTitle(newLevel)}
-    </h3>
+          {previousLevel && (
+            <p className="mt-3 text-lg font-semibold text-slate-400">
+              Level {previousLevel} → Level {newLevel}
+            </p>
+          )}
 
-    {xpEarned !== null && (
-      <div className="mt-6 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-5 py-2.5">
-        <span className="font-bold text-green-400">
-          +{xpEarned} XP
-        </span>
-      </div>
-    )}
+          <h3 className="mt-2 text-4xl font-black">
+            {getLevelTitle(newLevel)}
+          </h3>
 
-    <p className="mx-auto mt-5 max-w-md text-sm text-slate-400">
-      Keep completing quests and rise through the Pengu ranks!
-    </p>
-  </div>
-)}
+          {xpEarned !== null && (
+            <div className="mt-6 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-5 py-2.5">
+              <span className="font-bold text-green-400">
+                +{xpEarned} XP
+              </span>
+            </div>
+          )}
+
+          <p className="mx-auto mt-5 max-w-md text-sm text-slate-400">
+            Keep completing quests and rise through the Pengu ranks!
+          </p>
+
+        </div>
+      )}
 
       {message && (
         <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">
@@ -339,6 +474,7 @@ setMessage(
           </p>
         </div>
       )}
+
     </div>
   );
 }
