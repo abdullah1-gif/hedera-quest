@@ -34,25 +34,19 @@ export default async function Home() {
    * Check whether a quest is currently available.
    */
   const isQuestAvailable = (quest: Quest) => {
-    const questType = quest.quest_type?.toLowerCase();
+  const questType = quest.quest_type?.toLowerCase();
 
-    /*
-     * Permanent quests are always available.
-     */
-    if (questType === "permanent") {
-      return true;
-    }
+  // Permanent quests are always available.
+  if (questType === "permanent") {
+    return true;
+  }
 
-    /*
-     * Daily and weekly quests need an availability window.
-     */
-    if (
-      !quest.available_from ||
-      !quest.available_until
-    ) {
-      return false;
-    }
-
+  // Daily and weekly quests require an availability window.
+  if (
+    (questType === "daily" || questType === "weekly") &&
+    quest.available_from &&
+    quest.available_until
+  ) {
     const availableFrom = new Date(
       quest.available_from
     );
@@ -63,9 +57,13 @@ export default async function Home() {
 
     return (
       now >= availableFrom &&
-      now <= availableUntil
+      now < availableUntil
     );
-  };
+  }
+
+  // Unknown quest types are not shown.
+  return false;
+};
 
   /*
    * Only active + currently available quests.
@@ -95,6 +93,12 @@ export default async function Home() {
       quest.quest_type?.toLowerCase() === "permanent"
   );
 
+const quizQuests = activeQuests.filter(
+  (quest) =>
+    quest.quest_type?.toLowerCase() === "quiz"
+);
+
+
   /*
    * Debug information.
    *
@@ -106,7 +110,7 @@ export default async function Home() {
   console.log("Daily quests:", dailyQuests.length);
   console.log("Weekly quests:", weeklyQuests.length);
   console.log("Permanent quests:", permanentQuests.length);
-
+  console.log("Quiz quests:", quizQuests.length);
   return (
     <main className="min-h-screen bg-slate-950 text-white">
 
@@ -164,6 +168,31 @@ export default async function Home() {
           </p>
 
         </div>
+
+{/* Quiz Quests */}
+
+{quizQuests.length > 0 && (
+  <div className="mt-14">
+
+    <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+      Knowledge Quests
+    </p>
+
+    <h2 className="mt-2 text-3xl font-bold">
+      Quiz Quests
+    </h2>
+
+    <p className="mt-2 text-slate-400">
+      Test your Hedera knowledge and earn XP.
+    </p>
+
+    <QuestList
+      quests={quizQuests}
+    />
+
+  </div>
+)}
+
 
         {/* Quest Overview */}
 

@@ -66,8 +66,10 @@ localStorage.setItem("hedera_wallet_address", walletAddress);
   }, []);
 
   async function connectWallet() {
-    await appKit.open();
-  }
+  await appKit.open({
+    view: "Connect",
+  });
+}
 
   async function disconnectWallet() {
     await appKit.disconnect();

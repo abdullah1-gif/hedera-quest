@@ -122,72 +122,94 @@ const [xpEarned, setXpEarned] = useState<number | null>(null);
   }
 
   async function completeQuest() {
-    setCompleting(true);
-    setMessage("");
+  setCompleting(true);
+  setMessage("");
 
-    try {
-      const walletAddress = localStorage.getItem(
-        "hedera_wallet_address"
-      );
+  try {
+    const walletAddress = localStorage.getItem(
+      "hedera_wallet_address"
+    );
 
-      if (!walletAddress) {
-        setMessage(
-          "Please connect your HashPack wallet first."
-        );
-        return;
-      }
-
-      const response = await fetch(
-        "/api/complete-quest",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            walletAddress,
-            questId,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        setMessage(
-          data.message ||
-            "Quest completion failed."
-        );
-        return;
-      }
-
-      setCompleted(true);
-
-setXpEarned(data.xp_earned);
-
-if (data.level_up) {
-  setLevelUp(true);
-  setPreviousLevel(data.previous_level);
-  setNewLevel(data.new_level);
-}
-
-setMessage(
-  data.message ||
-    `Quest completed successfully! +${data.xp_earned} XP 🎉`
-);
-    } catch (error) {
-      console.error(
-        "Quest completion error:",
-        error
-      );
-
+    if (!walletAddress) {
       setMessage(
-        "Something went wrong while completing the quest."
+        "Please connect your HashPack wallet first."
       );
-    } finally {
-      setCompleting(false);
+      return;
     }
+
+    /*
+     * NFT quests must include the Token ID that was verified.
+     */
+    if (
+      verificationType === "nft" &&
+      !tokenId.trim()
+    ) {
+      setMessage(
+        "Please verify an NFT Token ID first."
+      );
+      return;
+    }
+
+    const response = await fetch(
+      "/api/complete-quest",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          walletAddress,
+          questId,
+
+          /*
+           * Send NFT Token ID to the server.
+           * The server will verify it again.
+           */
+          tokenId:
+            verificationType === "nft"
+              ? tokenId.trim()
+              : undefined,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      setMessage(
+        data.message ||
+          "Quest completion failed."
+      );
+      return;
+    }
+
+    setCompleted(true);
+
+    setXpEarned(data.xp_earned);
+
+    if (data.level_up) {
+      setLevelUp(true);
+      setPreviousLevel(data.previous_level);
+      setNewLevel(data.new_level);
+    }
+
+    setMessage(
+      data.message ||
+        `Quest completed successfully! +${data.xp_earned} XP 🎉`
+    );
+  } catch (error) {
+    console.error(
+      "Quest completion error:",
+      error
+    );
+
+    setMessage(
+      "Something went wrong while completing the quest."
+    );
+  } finally {
+    setCompleting(false);
   }
+}
 
   function handleOpenTask() {
     setOpened(true);

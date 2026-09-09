@@ -20,6 +20,11 @@ export async function POST(request: Request) {
         ? body.transactionId.trim()
         : "";
 
+        const tokenId =
+  typeof body.tokenId === "string"
+    ? body.tokenId.trim()
+    : "";
+
     console.log(
       "========== COMPLETE QUEST API =========="
     );
@@ -250,79 +255,182 @@ export async function POST(request: Request) {
         );
       }
 
-      /*
-       * Payer must equal connected wallet
-       */
+ /*
+ * Verify HBAR transfers
+ *
+ * Sender must send at least 0.01 HBAR.
+ * Receiver must receive exactly 0.01 HBAR.
+ *
+ * The sender amount can be slightly more negative
+ * because Hedera transaction fees are also deducted
+ * from the sender.
+ */
 
-      if (
-        transaction.payer_account_id !==
-        walletAddress
-      ) {
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              "This transaction was not sent from your connected wallet.",
-          },
-          { status: 400 }
-        );
-      }
+const receiverAccountId = "0.0.10297065";
+const requiredTinybars = 1_000_000;
 
-      /*
-       * Quest receiver
-       */
+const transfers = transaction.transfers || [];
 
-      const receiverAccountId =
-        "0.0.10297065";
+const senderTransfer = transfers.find(
+  (transfer: any) =>
+    transfer.account === walletAddress &&
+    Number(transfer.amount) <= -requiredTinybars
+);
 
-      const transfers =
-        transaction.transfers || [];
+const receiverTransfer = transfers.find(
+  (transfer: any) =>
+    transfer.account === receiverAccountId &&
+    Number(transfer.amount) === requiredTinybars
+);
 
-      const receiverTransfer =
-        transfers.find(
-          (transfer: any) =>
-            transfer.account ===
-            receiverAccountId
-        );
+console.log("========== TRANSFER VERIFICATION ==========");
+console.log("Connected wallet:", walletAddress);
+console.log("Quest receiver:", receiverAccountId);
+console.log("Required tinybars:", requiredTinybars);
+console.log("All transfers:", transfers);
+console.log("Sender transfer:", senderTransfer);
+console.log("Receiver transfer:", receiverTransfer);
+console.log("============================================");
 
-      if (!receiverTransfer) {
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              "The transaction was not sent to the quest receiver account.",
-          },
-          { status: 400 }
-        );
-      }
+if (!senderTransfer) {
+  return NextResponse.json(
+    {
+      success: false,
+      message:
+        "The transaction does not contain a 0.01 HBAR transfer from your connected wallet.",
+    },
+    { status: 400 }
+  );
+}
 
-      /*
-       * 0.01 HBAR =
-       * 1,000,000 tinybars
-       */
+if (!receiverTransfer) {
+  return NextResponse.json(
+    {
+      success: false,
+      message:
+        "The transaction was not sent to the quest receiver account.",
+    },
+    { status: 400 }
+  );
+}
 
-      const requiredTinybars =
-        1_000_000;
+console.log(
+  "Transaction transfer verification passed successfully."
+);
 
-      if (
-        Number(
-          receiverTransfer.amount
-        ) !== requiredTinybars
-      ) {
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              "The transaction must transfer exactly 0.01 HBAR to the quest receiver.",
-          },
-          { status: 400 }
-        );
-      }
-
-      console.log(
-        "Transaction verification passed."
-      );
     }
+
+    /*
+ * NFT QUEST SERVER-SIDE VERIFICATION
+ *
+ * Never trust the frontend "verified" state.
+ * The NFT Token ID is verified again here.
+ */
+if (quest.verification_type === "nft") {
+  if (!tokenId) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "An NFT Token ID is required for this quest.",
+      },
+      { status: 400 }
+    );
+  }
+
+  /*
+   * Validate Hedera Token ID format.
+   */
+  if (!/^0\.0\.\d+$/.test(tokenId)) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "Invalid Hedera NFT Token ID.",
+      },
+      { status: 400 }
+    );
+  }
+
+  /*
+   * Verify the NFT directly against
+   * Hedera Testnet Mirror Node.
+   */
+  const nftMirrorNodeUrl =
+    `https://testnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
+
+  console.log(
+    "Verifying NFT:",
+    nftMirrorNodeUrl
+  );
+
+  const nftResponse = await fetch(
+    nftMirrorNodeUrl,
+    {
+      headers: {
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    }
+  );
+
+  const nftData =
+    await nftResponse.json();
+
+  if (!nftResponse.ok) {
+    console.error(
+      "NFT Mirror Node error:",
+      nftResponse.status,
+      nftData
+    );
+
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "NFT could not be found on Hedera Testnet.",
+      },
+      { status: 400 }
+    );
+  }
+
+  /*
+   * Make sure Mirror Node returned
+   * an actual token.
+   */
+  if (!nftData?.token_id) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "NFT could not be verified.",
+      },
+      { status: 400 }
+    );
+  }
+
+  /*
+   * NFT-only verification.
+   */
+  if (
+    nftData.type !==
+    "NON_FUNGIBLE_UNIQUE"
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          "The supplied Token ID is not an NFT.",
+      },
+      { status: 400 }
+    );
+  }
+
+  console.log(
+    "NFT server verification passed:",
+    nftData.token_id
+  );
+}
 
     /*
      * Everything is verified.

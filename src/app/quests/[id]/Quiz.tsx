@@ -126,11 +126,24 @@ if (!currentQuestion) {
 
     setLoading(true);
 
-    const response = await checkAnswer(
-      questId,
-      currentQuestion.id,
-      selectedOption
-    );
+    const walletAddress = localStorage.getItem(
+  "hedera_wallet_address"
+);
+
+if (!walletAddress) {
+  setLoading(false);
+  setCompletionError(
+    "Please connect your wallet first."
+  );
+  return;
+}
+
+const response = await checkAnswer(
+  questId,
+  currentQuestion.id,
+  selectedOption,
+  walletAddress
+);
 
     if (response.correct) {
       setResult("correct");
@@ -171,9 +184,11 @@ if (!currentQuestion) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            walletAddress,
-            questId,
-          }),
+  walletAddress,
+  questId,
+  quizScore: score,
+  quizTotal: questions.length,
+}),
         }
       );
 

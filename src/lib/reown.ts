@@ -33,7 +33,7 @@ export const hederaNativeAdapter = new HederaAdapter({
   namespace: hederaNamespace,
 });
 
-const universalProvider =
+export const universalProvider =
   (await HederaProvider.init({
     projectId,
     metadata,
@@ -42,8 +42,6 @@ const universalProvider =
 export const appKit = createAppKit({
   adapters: [hederaNativeAdapter],
 
-  // Hedera package ka current example yahan
-  // type mismatch ko suppress karta hai.
   universalProvider,
 
   projectId,
