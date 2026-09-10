@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { getLevelProgress } from "@/lib/levelUtils";
+import Footer from "@/components/Footer";
 
 type UserProfile = {
   id: string;
@@ -245,25 +246,6 @@ function ProfilePageContent() {
   if (!user) {
     return (
       <main className="min-h-screen bg-[#050816] text-white">
-        <nav className="border-b border-white/10 bg-black/20 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-            <Link
-              href="/"
-              className="text-xl font-black tracking-tight"
-            >
-              Hedera Quest
-            </Link>
-
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-blue-400/30 hover:bg-white/[0.08] hover:text-white"
-            >
-              <span>←</span>
-              Back to Quests
-            </Link>
-          </div>
-        </nav>
-
         <section className="relative mx-auto max-w-2xl overflow-hidden px-6 py-24 text-center">
           <div className="pointer-events-none absolute left-1/2 top-10 h-64 w-64 -translate-x-1/2 rounded-full bg-blue-500/10 blur-[100px]" />
 
@@ -318,45 +300,6 @@ function ProfilePageContent() {
         <div className="absolute -right-48 top-[20%] h-[500px] w-[500px] rounded-full bg-purple-600/[0.07] blur-[140px]" />
         <div className="absolute bottom-0 left-1/3 h-[400px] w-[400px] rounded-full bg-cyan-500/[0.035] blur-[140px]" />
       </div>
-
-      {/* NAVBAR */}
-      <nav className="relative z-10 border-b border-white/10 bg-black/20 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Link
-            href="/"
-            className="group text-xl font-black tracking-tight"
-          >
-            <span className="transition-colors group-hover:text-blue-300">
-              Hedera
-            </span>{" "}
-            Quest
-          </Link>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/leaderboard"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-blue-400/25 hover:bg-white/[0.07] hover:text-white"
-            >
-              <span className="hidden sm:inline">
-                Leaderboard
-              </span>
-              <span className="sm:hidden">
-                🏆
-              </span>
-            </Link>
-
-            {isOwnProfile && (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 hover:bg-blue-50 hover:shadow-lg hover:shadow-blue-500/10 sm:px-5"
-              >
-                Dashboard
-                <span>→</span>
-              </Link>
-            )}
-          </div>
-        </div>
-      </nav>
 
       <section className="relative z-10 mx-auto max-w-4xl px-6 py-12 sm:py-16">
 
@@ -774,6 +717,9 @@ function ProfilePageContent() {
           </Link>
         </div>
       </section>
+
+      {/* GLOBAL FOOTER */}
+      <Footer />
     </main>
   );
 }

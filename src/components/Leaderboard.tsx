@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import Footer from "@/components/Footer";
 
 type LeaderboardUser = {
   id: string;
@@ -193,6 +194,7 @@ export default function Leaderboard() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#050816] text-white">
+
       {/* Background Glow */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -203,48 +205,8 @@ export default function Leaderboard() {
         <div className="absolute right-[-180px] top-[45%] h-[460px] w-[460px] rounded-full bg-purple-600/[0.07] blur-[140px]" />
       </div>
 
-      {/* Navbar */}
-
-      <nav className="relative border-b border-white/[0.07] bg-[#050816]/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-6">
-          <Link
-            href="/"
-            className="group flex items-center gap-3"
-          >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10 text-sm font-black text-blue-400 transition group-hover:border-blue-400/40 group-hover:bg-blue-500/15">
-              HQ
-            </div>
-
-            <div>
-              <p className="text-sm font-bold tracking-tight">
-                Hedera Quest
-              </p>
-
-              <p className="hidden text-[10px] uppercase tracking-[0.18em] text-slate-500 sm:block">
-                Explore · Earn · Rise
-              </p>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-blue-400/20 hover:bg-blue-500/10 hover:text-white sm:text-sm"
-            >
-              Quests
-            </Link>
-
-            <Link
-              href="/dashboard"
-              className="rounded-xl bg-blue-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400 sm:px-5 sm:text-sm"
-            >
-              Dashboard
-            </Link>
-          </div>
-        </div>
-      </nav>
-
       <section className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 sm:px-6 sm:pt-16">
+
         {/* Header */}
 
         <div className="mx-auto max-w-3xl text-center">
@@ -436,20 +398,15 @@ export default function Leaderboard() {
                           }
                         `}
                       >
-                        {/* Current User */}
-
                         {isCurrentUser && (
                           <div className="absolute right-4 top-4 rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-blue-300">
                             You
                           </div>
                         )}
 
-                        {/* Glow */}
-
                         <div className="pointer-events-none absolute left-1/2 top-[-60px] h-32 w-32 -translate-x-1/2 rounded-full bg-white/[0.025] blur-3xl transition group-hover:bg-blue-500/[0.07]" />
 
                         <div className="relative">
-                          {/* Rank Icon */}
 
                           <div
                             className={`
@@ -533,6 +490,7 @@ export default function Leaderboard() {
                               </p>
                             </div>
                           </div>
+
                         </div>
                       </div>
                     );
@@ -545,7 +503,6 @@ export default function Leaderboard() {
 
             {remainingUsers.length > 0 && (
               <div className="mt-5 overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.025] shadow-2xl shadow-black/10 backdrop-blur-xl">
-                {/* Table Header */}
 
                 <div className="hidden grid-cols-[80px_1fr_110px_130px_120px] gap-4 border-b border-white/[0.07] bg-white/[0.025] px-6 py-4 text-[9px] font-black uppercase tracking-[0.18em] text-slate-600 sm:grid">
                   <span>Rank</span>
@@ -573,6 +530,7 @@ export default function Leaderboard() {
                             : "hover:bg-white/[0.035]"
                         }`}
                       >
+
                         {isCurrentUser && (
                           <div className="absolute bottom-0 left-0 top-0 w-[2px] bg-blue-400 shadow-lg shadow-blue-400/50" />
                         )}
@@ -595,6 +553,7 @@ export default function Leaderboard() {
 
                         <div className="min-w-0">
                           <div className="flex min-w-0 items-center gap-2">
+
                             <p className="truncate text-sm font-bold">
                               <PlayerLink
                                 user={user}
@@ -611,6 +570,7 @@ export default function Leaderboard() {
                                 You
                               </span>
                             )}
+
                           </div>
 
                           <p className="mt-1 truncate font-mono text-[10px] text-slate-600">
@@ -665,16 +625,19 @@ export default function Leaderboard() {
                             XP
                           </span>
                         </div>
+
                       </div>
                     );
                   }
                 )}
+
               </div>
             )}
 
             {/* Footer Hint */}
 
             <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-5 py-4 text-center sm:flex-row sm:text-left">
+
               <div>
                 <p className="text-xs font-semibold text-slate-400">
                   Keep completing quests to climb higher.
@@ -692,10 +655,20 @@ export default function Leaderboard() {
               >
                 Explore Quests →
               </Link>
+
             </div>
+
           </>
         )}
+
       </section>
+
+      {/* ====================================================== */}
+      {/* GLOBAL FOOTER */}
+      {/* ====================================================== */}
+
+      <Footer />
+
     </main>
   );
 }

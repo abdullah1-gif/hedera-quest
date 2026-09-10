@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { getLevelProgress } from "@/lib/levelUtils";
 import { getLevelTitle } from "@/lib/levelTitles";
 import Achievements from "@/components/Achievements";
+import Footer from "@/components/Footer";
 
 type User = {
   id: string;
@@ -195,26 +196,6 @@ export default function DashboardPage() {
       <div className="pointer-events-none fixed -left-40 top-20 h-96 w-96 rounded-full bg-blue-500/[0.07] blur-3xl" />
       <div className="pointer-events-none fixed -right-40 top-1/3 h-96 w-96 rounded-full bg-purple-500/[0.06] blur-3xl" />
       <div className="pointer-events-none fixed bottom-0 left-1/3 h-72 w-72 rounded-full bg-cyan-500/[0.035] blur-3xl" />
-
-      {/* NAVBAR */}
-      <nav className="relative z-10 border-b border-white/[0.07] bg-slate-950/60 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link
-            href="/"
-            className="text-lg font-black tracking-tight transition hover:text-blue-300"
-          >
-            Hedera Quest
-          </Link>
-
-          <Link
-            href="/"
-            className="group inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-blue-400/20 hover:bg-blue-400/10 hover:text-white"
-          >
-            <span>←</span>
-            <span>Quests</span>
-          </Link>
-        </div>
-      </nav>
 
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-10 sm:py-12">
         {/* HEADER */}
@@ -695,6 +676,8 @@ export default function DashboardPage() {
           )}
         </div>
       </section>
+
+      <Footer />
     </main>
   );
 }

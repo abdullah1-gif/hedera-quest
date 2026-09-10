@@ -85,56 +85,6 @@ export default async function QuestPage({
 
 
       {/* ========================================================= */}
-      {/* NAVBAR */}
-      {/* ========================================================= */}
-
-      <nav className="relative z-20 border-b border-white/[0.07] bg-slate-950/60 backdrop-blur-xl">
-
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-
-          {/* Logo */}
-
-          <Link
-            href="/"
-            className="group flex items-center gap-3"
-          >
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10 shadow-[0_0_20px_rgba(59,130,246,0.08)] transition group-hover:border-blue-400/40 group-hover:bg-blue-500/15">
-              <span className="text-sm font-black text-blue-400">
-                H
-              </span>
-            </div>
-
-            <span className="text-lg font-black tracking-tight text-white">
-              Hedera Quest
-            </span>
-
-          </Link>
-
-
-          {/* Dashboard */}
-
-          <Link
-            href="/dashboard"
-            className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-semibold text-slate-200 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-white"
-          >
-
-            <span>
-              Dashboard
-            </span>
-
-            <span className="text-slate-500 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-blue-400">
-              →
-            </span>
-
-          </Link>
-
-        </div>
-
-      </nav>
-
-
-      {/* ========================================================= */}
       {/* MAIN QUEST SECTION */}
       {/* ========================================================= */}
 

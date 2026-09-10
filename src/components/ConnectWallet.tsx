@@ -20,7 +20,7 @@ export default function ConnectWallet() {
 
       setAddress(walletAddress);
 
-localStorage.setItem("hedera_wallet_address", walletAddress);
+      localStorage.setItem("hedera_wallet_address", walletAddress);
 
       // Check if user already exists
       const { data: existingUser, error: fetchError } = await supabase
@@ -47,14 +47,14 @@ localStorage.setItem("hedera_wallet_address", walletAddress);
           });
 
         if (insertError) {
-  console.error("FULL SUPABASE ERROR:", {
-    message: insertError.message,
-    details: insertError.details,
-    hint: insertError.hint,
-    code: insertError.code,
-  });
-  return;
-}
+          console.error("FULL SUPABASE ERROR:", {
+            message: insertError.message,
+            details: insertError.details,
+            hint: insertError.hint,
+            code: insertError.code,
+          });
+          return;
+        }
 
         console.log("New Hedera Quest user created!");
       } else {
@@ -66,10 +66,10 @@ localStorage.setItem("hedera_wallet_address", walletAddress);
   }, []);
 
   async function connectWallet() {
-  await appKit.open({
-    view: "Connect",
-  });
-}
+    await appKit.open({
+      view: "Connect",
+    });
+  }
 
   async function disconnectWallet() {
     await appKit.disconnect();
@@ -81,9 +81,14 @@ localStorage.setItem("hedera_wallet_address", walletAddress);
     return (
       <button
         onClick={disconnectWallet}
-        className="rounded-xl border border-white/10 bg-white/10 px-5 py-3 text-sm font-semibold transition hover:bg-white/20"
+        className="group relative overflow-hidden rounded-xl border border-cyan-400/25 bg-gradient-to-r from-cyan-400/[0.10] to-blue-500/[0.08] px-5 py-3 text-[13px] font-black text-cyan-200 shadow-lg shadow-cyan-500/[0.04] transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-300/45 hover:from-cyan-400/[0.16] hover:to-blue-500/[0.12] hover:text-white hover:shadow-cyan-500/10"
       >
-        {address.slice(0, 6)}...{address.slice(-4)}
+        <span className="relative z-10 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]" />
+          {address.slice(0, 6)}...{address.slice(-4)}
+        </span>
+
+        <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.06] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
       </button>
     );
   }
@@ -91,9 +96,14 @@ localStorage.setItem("hedera_wallet_address", walletAddress);
   return (
     <button
       onClick={connectWallet}
-      className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
+      className="group relative overflow-hidden rounded-xl border border-cyan-400/25 bg-gradient-to-r from-cyan-400/[0.10] to-blue-500/[0.08] px-5 py-3 text-[13px] font-black text-cyan-200 shadow-lg shadow-cyan-500/[0.04] transition-all duration-300 hover:-translate-y-0.5 hover:border-cyan-300/45 hover:from-cyan-400/[0.16] hover:to-blue-500/[0.12] hover:text-white hover:shadow-cyan-500/10"
     >
-      Connect Wallet
+      <span className="relative z-10 flex items-center gap-2">
+        <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]" />
+        Connect Wallet
+      </span>
+
+      <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.06] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
     </button>
   );
 }
