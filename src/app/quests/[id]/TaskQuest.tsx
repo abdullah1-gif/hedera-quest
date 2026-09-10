@@ -259,7 +259,11 @@ const [xpEarned, setXpEarned] = useState<number | null>(null);
 
       {!levelUp && (
         <>
-          <div className="text-5xl">🎉</div>
+          <div className="mb-6 flex justify-center">
+  <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-blue-400/20 bg-blue-500/10 text-5xl shadow-[0_0_40px_rgba(59,130,246,0.15)]">
+    🎉
+  </div>
+</div>
 
           <h2 className="mt-5 text-3xl font-bold">
             Quest Complete!

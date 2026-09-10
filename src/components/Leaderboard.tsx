@@ -126,7 +126,7 @@ export default function Leaderboard() {
         href={`/profile?user=${encodeURIComponent(
           user.id
         )}`}
-        className={`transition hover:text-white hover:underline ${className}`}
+        className={`transition hover:text-white ${className}`}
       >
         {getPlayerName(user)}
       </Link>
@@ -135,13 +135,18 @@ export default function Leaderboard() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-950 text-white">
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-10 text-center">
-            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+      <main className="min-h-screen bg-[#050816] text-white">
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute left-1/2 top-[-180px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
+          <div className="absolute right-[-120px] top-[35%] h-[360px] w-[360px] rounded-full bg-purple-600/10 blur-[120px]" />
+        </div>
 
-            <p className="mt-5 text-slate-400">
-              Loading leaderboard...
+        <section className="relative mx-auto max-w-6xl px-5 py-20 sm:px-6">
+          <div className="rounded-[28px] border border-white/10 bg-white/[0.035] p-10 text-center shadow-2xl shadow-black/20 backdrop-blur-xl">
+            <div className="mx-auto h-11 w-11 animate-spin rounded-full border-2 border-white/10 border-t-blue-400" />
+
+            <p className="mt-5 text-sm text-slate-400">
+              Loading rankings...
             </p>
           </div>
         </section>
@@ -151,22 +156,29 @@ export default function Leaderboard() {
 
   if (error) {
     return (
-      <main className="min-h-screen bg-slate-950 text-white">
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="rounded-3xl border border-red-500/20 bg-red-500/10 p-10 text-center">
-            <div className="text-4xl">⚠️</div>
+      <main className="min-h-screen bg-[#050816] text-white">
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute left-1/2 top-[-180px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
+          <div className="absolute right-[-120px] top-[35%] h-[360px] w-[360px] rounded-full bg-purple-600/10 blur-[120px]" />
+        </div>
 
-            <h1 className="mt-5 text-2xl font-bold">
+        <section className="relative mx-auto max-w-6xl px-5 py-20 sm:px-6">
+          <div className="mx-auto max-w-xl rounded-[28px] border border-red-500/20 bg-red-500/[0.06] p-10 text-center shadow-2xl shadow-black/20 backdrop-blur-xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/10 text-2xl">
+              !
+            </div>
+
+            <h1 className="mt-6 text-2xl font-bold">
               Leaderboard Error
             </h1>
 
-            <p className="mt-3 text-slate-400">
+            <p className="mt-3 text-sm leading-6 text-slate-400">
               {error}
             </p>
 
             <button
               onClick={() => loadLeaderboard()}
-              className="mt-6 rounded-xl bg-white px-6 py-3 font-semibold text-slate-950 transition hover:bg-slate-200"
+              className="mt-7 rounded-xl bg-blue-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400"
             >
               Try Again
             </button>
@@ -180,29 +192,51 @@ export default function Leaderboard() {
   const remainingUsers = users.slice(3);
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen overflow-hidden bg-[#050816] text-white">
+      {/* Background Glow */}
+
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-[-220px] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-blue-600/[0.09] blur-[140px]" />
+
+        <div className="absolute left-[-180px] top-[35%] h-[420px] w-[420px] rounded-full bg-cyan-500/[0.05] blur-[130px]" />
+
+        <div className="absolute right-[-180px] top-[45%] h-[460px] w-[460px] rounded-full bg-purple-600/[0.07] blur-[140px]" />
+      </div>
+
       {/* Navbar */}
 
-      <nav className="border-b border-white/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+      <nav className="relative border-b border-white/[0.07] bg-[#050816]/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-6">
           <Link
             href="/"
-            className="text-xl font-bold"
+            className="group flex items-center gap-3"
           >
-            Hedera Quest
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/10 text-sm font-black text-blue-400 transition group-hover:border-blue-400/40 group-hover:bg-blue-500/15">
+              HQ
+            </div>
+
+            <div>
+              <p className="text-sm font-bold tracking-tight">
+                Hedera Quest
+              </p>
+
+              <p className="hidden text-[10px] uppercase tracking-[0.18em] text-slate-500 sm:block">
+                Explore · Earn · Rise
+              </p>
+            </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-blue-400/20 hover:bg-blue-500/10 hover:text-white sm:text-sm"
             >
               Quests
             </Link>
 
             <Link
               href="/dashboard"
-              className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
+              className="rounded-xl bg-blue-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400 sm:px-5 sm:text-sm"
             >
               Dashboard
             </Link>
@@ -210,154 +244,294 @@ export default function Leaderboard() {
         </div>
       </nav>
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="relative mx-auto max-w-6xl px-5 pb-20 pt-12 sm:px-6 sm:pt-16">
         {/* Header */}
 
-        <div className="text-center">
-          <div className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-400">
-            🏆 Hedera Quest Rankings
+        <div className="mx-auto max-w-3xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-400/15 bg-blue-500/[0.07] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-lg shadow-blue-400/70" />
+            Hedera Quest Rankings
           </div>
 
-          <h1 className="mt-5 text-4xl font-bold sm:text-5xl">
-            Leaderboard
+          <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">
+            Rise to the{" "}
+            <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-purple-400 bg-clip-text text-transparent">
+              Top
+            </span>
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-slate-400">
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
             Complete quests, earn XP, build reputation,
-            and climb the rankings.
+            and prove yourself across the Hedera Quest
+            community.
           </p>
         </div>
 
         {/* Your Rank */}
 
         {currentUser && currentUserRank && (
-          <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-white/10 bg-white/5 p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm text-slate-500">
-                  Your Current Rank
-                </p>
+          <div className="mx-auto mt-10 max-w-3xl">
+            <div className="relative overflow-hidden rounded-2xl border border-blue-400/20 bg-gradient-to-r from-blue-500/[0.10] via-white/[0.035] to-purple-500/[0.08] p-[1px] shadow-xl shadow-blue-950/20">
+              <div className="relative rounded-[15px] bg-[#080d20]/90 px-5 py-5 backdrop-blur-xl sm:px-6">
+                <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-blue-500/10 blur-3xl" />
 
-                <p className="mt-1 text-4xl font-bold">
-                  #{currentUserRank}
-                </p>
-              </div>
+                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-blue-500/10">
+                      <span className="text-lg font-black text-blue-300">
+                        #{currentUserRank}
+                      </span>
+                    </div>
 
-              <div className="sm:text-right">
-                <p className="font-semibold">
-                  <PlayerLink user={currentUser} />
-                </p>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-300/70">
+                        Your Current Rank
+                      </p>
 
-                <p className="mt-1 text-sm text-slate-400">
-                  {currentUser.xp} XP · Level{" "}
-                  {currentUser.level}
-                </p>
+                      <p className="mt-1 text-lg font-bold">
+                        <PlayerLink user={currentUser} />
+                      </p>
 
-                <p className="mt-1 text-xs text-slate-500">
-                  Reputation: {currentUser.reputation}
-                </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Level {currentUser.level}{" "}
+                        <span className="mx-1 text-slate-700">
+                          •
+                        </span>
+                        Reputation{" "}
+                        {currentUser.reputation}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="sm:text-right">
+                    <p className="text-2xl font-black text-blue-300">
+                      {currentUser.xp.toLocaleString()}
+                    </p>
+
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                      Total XP
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Refresh */}
+        {/* Toolbar */}
 
-        <div className="mt-8 flex justify-end">
+        <div className="mt-10 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+              Global Rankings
+            </p>
+
+            <p className="mt-1 text-sm text-slate-600">
+              {users.length}{" "}
+              {users.length === 1 ? "player" : "players"}
+            </p>
+          </div>
+
           <button
             onClick={() => loadLeaderboard(true)}
             disabled={refreshing}
-            className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-blue-400/20 hover:bg-blue-500/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {refreshing
-              ? "Refreshing..."
-              : "↻ Refresh"}
+            <span
+              className={
+                refreshing
+                  ? "animate-spin"
+                  : "transition-transform group-hover:rotate-180"
+              }
+            >
+              ↻
+            </span>
+
+            {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
         {/* Empty */}
 
         {users.length === 0 ? (
-          <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-10 text-center">
-            <div className="text-4xl">🏆</div>
+          <div className="mt-6 rounded-3xl border border-white/[0.08] bg-white/[0.03] p-12 text-center backdrop-blur-xl">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl border border-blue-400/15 bg-blue-500/[0.07] text-3xl">
+              🏆
+            </div>
 
-            <p className="mt-4 text-slate-400">
-              No users are on the leaderboard yet.
+            <h2 className="mt-6 text-xl font-bold">
+              The leaderboard is waiting
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+              Complete quests and earn XP to become
+              the first player on the rankings.
             </p>
           </div>
         ) : (
           <>
-            {/* Top 3 */}
+            {/* Top Three */}
 
             {topThree.length > 0 && (
-              <div className="mt-8">
-                <div className="grid gap-5 md:grid-cols-3">
+              <div className="mt-10">
+                <div className="grid items-end gap-4 md:grid-cols-3">
                   {topThree.map((user, index) => {
                     const rank = index + 1;
 
                     const isCurrentUser =
                       currentUser?.id === user.id;
 
+                    const rankStyles =
+                      rank === 1
+                        ? {
+                            border:
+                              "border-yellow-400/30",
+                            glow:
+                              "shadow-[0_0_60px_rgba(234,179,8,0.10)]",
+                            badge:
+                              "bg-yellow-400/10 text-yellow-300 border-yellow-400/20",
+                            xp: "text-yellow-300",
+                          }
+                        : rank === 2
+                        ? {
+                            border:
+                              "border-slate-300/20",
+                            glow:
+                              "shadow-[0_0_45px_rgba(148,163,184,0.06)]",
+                            badge:
+                              "bg-slate-300/10 text-slate-200 border-slate-300/15",
+                            xp: "text-slate-200",
+                          }
+                        : {
+                            border:
+                              "border-orange-400/20",
+                            glow:
+                              "shadow-[0_0_45px_rgba(249,115,22,0.06)]",
+                            badge:
+                              "bg-orange-400/10 text-orange-300 border-orange-400/15",
+                            xp: "text-orange-300",
+                          };
+
                     return (
                       <div
                         key={user.id}
-                        className={`relative rounded-3xl border p-7 text-center transition ${
-                          isCurrentUser
-                            ? "border-white/30 bg-white/10"
-                            : "border-white/10 bg-white/5 hover:bg-white/10"
-                        }`}
+                        className={`
+                          group relative overflow-hidden rounded-3xl border
+                          bg-white/[0.035] p-6 text-center backdrop-blur-xl
+                          transition duration-300
+                          hover:-translate-y-1 hover:bg-white/[0.055]
+                          ${rankStyles.border}
+                          ${rankStyles.glow}
+                          ${
+                            rank === 1
+                              ? "md:order-2 md:-translate-y-8 md:scale-[1.04] md:p-7"
+                              : rank === 2
+                              ? "md:order-1"
+                              : "md:order-3"
+                          }
+                          ${
+                            isCurrentUser
+                              ? "ring-1 ring-blue-400/30"
+                              : ""
+                          }
+                        `}
                       >
-                        {/* Rank */}
-
-                        <div className="text-5xl">
-                          {rank === 1 && "🥇"}
-                          {rank === 2 && "🥈"}
-                          {rank === 3 && "🥉"}
-                        </div>
-
-                        <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-slate-500">
-                          Rank #{rank}
-                        </p>
-
-                        <h2 className="mt-3 truncate text-xl font-bold">
-                          <PlayerLink user={user} />
-                        </h2>
+                        {/* Current User */}
 
                         {isCurrentUser && (
-                          <span className="mt-2 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-slate-300">
-                            YOU
-                          </span>
+                          <div className="absolute right-4 top-4 rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-blue-300">
+                            You
+                          </div>
                         )}
 
-                        <div className="mt-6">
-                          <p className="text-3xl font-bold">
-                            {user.xp}
+                        {/* Glow */}
+
+                        <div className="pointer-events-none absolute left-1/2 top-[-60px] h-32 w-32 -translate-x-1/2 rounded-full bg-white/[0.025] blur-3xl transition group-hover:bg-blue-500/[0.07]" />
+
+                        <div className="relative">
+                          {/* Rank Icon */}
+
+                          <div
+                            className={`
+                              mx-auto flex items-center justify-center
+                              rounded-2xl border border-white/10
+                              bg-white/[0.045] text-3xl shadow-inner
+                              ${
+                                rank === 1
+                                  ? "h-20 w-20 text-4xl"
+                                  : "h-16 w-16"
+                              }
+                            `}
+                          >
+                            {rank === 1 && "🥇"}
+                            {rank === 2 && "🥈"}
+                            {rank === 3 && "🥉"}
+                          </div>
+
+                          <div
+                            className={`mx-auto mt-4 inline-flex rounded-full border px-3 py-1 text-[9px] font-black uppercase tracking-[0.18em] ${rankStyles.badge}`}
+                          >
+                            Rank #{rank}
+                          </div>
+
+                          <h2
+                            className={`mt-4 truncate font-bold ${
+                              rank === 1
+                                ? "text-xl"
+                                : "text-lg"
+                            }`}
+                          >
+                            <PlayerLink user={user} />
+                          </h2>
+
+                          <p className="mx-auto mt-1 max-w-full truncate font-mono text-[10px] text-slate-600">
+                            {formatWallet(
+                              user.wallet_address
+                            )}
                           </p>
 
-                          <p className="text-sm text-slate-500">
-                            XP
-                          </p>
-                        </div>
-
-                        <div className="mt-5 grid grid-cols-2 gap-3">
-                          <div className="rounded-xl bg-white/5 p-3">
-                            <p className="text-xs text-slate-500">
-                              Level
+                          <div
+                            className={
+                              rank === 1
+                                ? "mt-7"
+                                : "mt-6"
+                            }
+                          >
+                            <p
+                              className={`font-black tracking-tight ${
+                                rank === 1
+                                  ? "text-4xl"
+                                  : "text-3xl"
+                              } ${rankStyles.xp}`}
+                            >
+                              {user.xp.toLocaleString()}
                             </p>
 
-                            <p className="mt-1 font-semibold">
-                              {user.level}
+                            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-600">
+                              XP Earned
                             </p>
                           </div>
 
-                          <div className="rounded-xl bg-white/5 p-3">
-                            <p className="text-xs text-slate-500">
-                              Reputation
-                            </p>
+                          <div className="mt-5 grid grid-cols-2 gap-2">
+                            <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-3">
+                              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                                Level
+                              </p>
 
-                            <p className="mt-1 font-semibold">
-                              {user.reputation}
-                            </p>
+                              <p className="mt-1 text-sm font-bold text-slate-200">
+                                {user.level}
+                              </p>
+                            </div>
+
+                            <div className="rounded-xl border border-white/[0.06] bg-black/10 px-3 py-3">
+                              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                                Reputation
+                              </p>
+
+                              <p className="mt-1 text-sm font-bold text-slate-200">
+                                {user.reputation}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -370,10 +544,10 @@ export default function Leaderboard() {
             {/* Remaining Rankings */}
 
             {remainingUsers.length > 0 && (
-              <div className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/5">
-                {/* Header */}
+              <div className="mt-5 overflow-hidden rounded-3xl border border-white/[0.08] bg-white/[0.025] shadow-2xl shadow-black/10 backdrop-blur-xl">
+                {/* Table Header */}
 
-                <div className="hidden grid-cols-[80px_1fr_120px_120px_140px] gap-4 border-b border-white/10 bg-white/5 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500 sm:grid">
+                <div className="hidden grid-cols-[80px_1fr_110px_130px_120px] gap-4 border-b border-white/[0.07] bg-white/[0.025] px-6 py-4 text-[9px] font-black uppercase tracking-[0.18em] text-slate-600 sm:grid">
                   <span>Rank</span>
                   <span>Player</span>
                   <span>Level</span>
@@ -393,36 +567,53 @@ export default function Leaderboard() {
                     return (
                       <div
                         key={user.id}
-                        className={`grid gap-4 border-b border-white/10 px-6 py-5 last:border-b-0 sm:grid-cols-[80px_1fr_120px_120px_140px] sm:items-center ${
+                        className={`group relative grid gap-3 border-b border-white/[0.06] px-5 py-4 transition last:border-b-0 sm:grid-cols-[80px_1fr_110px_130px_120px] sm:items-center sm:gap-4 sm:px-6 ${
                           isCurrentUser
-                            ? "bg-white/10"
-                            : "hover:bg-white/5"
+                            ? "bg-blue-500/[0.07]"
+                            : "hover:bg-white/[0.035]"
                         }`}
                       >
+                        {isCurrentUser && (
+                          <div className="absolute bottom-0 left-0 top-0 w-[2px] bg-blue-400 shadow-lg shadow-blue-400/50" />
+                        )}
+
                         {/* Rank */}
 
-                        <div className="font-bold text-slate-300">
-                          #{rank}
+                        <div className="flex items-center">
+                          <span
+                            className={`text-sm font-black ${
+                              isCurrentUser
+                                ? "text-blue-300"
+                                : "text-slate-500"
+                            }`}
+                          >
+                            #{rank}
+                          </span>
                         </div>
 
                         {/* Player */}
 
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate font-semibold">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <p className="truncate text-sm font-bold">
                               <PlayerLink
                                 user={user}
+                                className={
+                                  isCurrentUser
+                                    ? "text-blue-300"
+                                    : "text-slate-200"
+                                }
                               />
                             </p>
 
                             {isCurrentUser && (
-                              <span className="rounded-full bg-white/10 px-2 py-1 text-[10px] font-semibold uppercase text-slate-300">
+                              <span className="shrink-0 rounded-full border border-blue-400/15 bg-blue-500/10 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-blue-300">
                                 You
                               </span>
                             )}
                           </div>
 
-                          <p className="mt-1 truncate font-mono text-xs text-slate-500">
+                          <p className="mt-1 truncate font-mono text-[10px] text-slate-600">
                             {formatWallet(
                               user.wallet_address
                             )}
@@ -431,40 +622,46 @@ export default function Leaderboard() {
 
                         {/* Level */}
 
-                        <div>
-                          <span className="text-sm text-slate-500 sm:hidden">
-                            Level{" "}
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 sm:hidden">
+                            Level
                           </span>
 
-                          <span className="font-semibold">
+                          <span className="text-sm font-bold text-slate-300">
                             {user.level}
                           </span>
                         </div>
 
                         {/* Reputation */}
 
-                        <div>
-                          <span className="text-sm text-slate-500 sm:hidden">
-                            Reputation{" "}
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 sm:hidden">
+                            Reputation
                           </span>
 
-                          <span className="font-semibold">
+                          <span className="text-sm font-bold text-slate-300">
                             {user.reputation}
                           </span>
                         </div>
 
                         {/* XP */}
 
-                        <div className="text-left sm:text-right">
-                          <span className="text-sm text-slate-500 sm:hidden">
-                            XP{" "}
+                        <div className="flex items-center gap-2 sm:block sm:text-right">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 sm:hidden">
+                            XP
                           </span>
 
-                          <span className="font-bold">
-                            {user.xp}
+                          <span
+                            className={`text-sm font-black ${
+                              isCurrentUser
+                                ? "text-blue-300"
+                                : "text-slate-200"
+                            }`}
+                          >
+                            {user.xp.toLocaleString()}
                           </span>
 
-                          <span className="ml-1 text-xs text-slate-500">
+                          <span className="ml-1 text-[9px] font-bold uppercase tracking-wider text-slate-600">
                             XP
                           </span>
                         </div>
@@ -474,6 +671,28 @@ export default function Leaderboard() {
                 )}
               </div>
             )}
+
+            {/* Footer Hint */}
+
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-5 py-4 text-center sm:flex-row sm:text-left">
+              <div>
+                <p className="text-xs font-semibold text-slate-400">
+                  Keep completing quests to climb higher.
+                </p>
+
+                <p className="mt-1 text-[10px] text-slate-600">
+                  Rankings are ordered by XP, then
+                  reputation.
+                </p>
+              </div>
+
+              <Link
+                href="/"
+                className="shrink-0 rounded-xl border border-blue-400/15 bg-blue-500/[0.06] px-4 py-2.5 text-xs font-bold text-blue-300 transition hover:border-blue-400/30 hover:bg-blue-500/10 hover:text-blue-200"
+              >
+                Explore Quests →
+              </Link>
+            </div>
           </>
         )}
       </section>
