@@ -20,26 +20,16 @@ export async function POST(request: Request) {
         ? body.transactionId.trim()
         : "";
 
-        const tokenId =
-  typeof body.tokenId === "string"
-    ? body.tokenId.trim()
-    : "";
+    const tokenId =
+      typeof body.tokenId === "string"
+        ? body.tokenId.trim()
+        : "";
 
-    console.log(
-      "========== COMPLETE QUEST API =========="
-    );
-    console.log(
-      "walletAddress:",
-      walletAddress
-    );
+    console.log("========== COMPLETE QUEST API ==========");
+    console.log("walletAddress:", walletAddress);
     console.log("questId:", questId);
-    console.log(
-      "transactionId:",
-      transactionId
-    );
-    console.log(
-      "========================================"
-    );
+    console.log("transactionId:", transactionId);
+    console.log("========================================");
 
     /*
      * Basic validation
@@ -49,8 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message:
-            "Wallet address and quest ID are required.",
+          message: "Wallet address and quest ID are required.",
         },
         { status: 400 }
       );
@@ -68,10 +57,7 @@ export async function POST(request: Request) {
         .single();
 
     if (userError || !user) {
-      console.error(
-        "User lookup error:",
-        userError
-      );
+      console.error("User lookup error:", userError);
 
       return NextResponse.json(
         {
@@ -82,8 +68,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const previousLevel =
-      user.level ?? 1;
+    const previousLevel = user.level ?? 1;
 
     /*
      * Get quest information
@@ -92,17 +77,12 @@ export async function POST(request: Request) {
     const { data: quest, error: questError } =
       await supabaseAdmin
         .from("quests")
-        .select(
-          "id, is_active, verification_type"
-        )
+        .select("id, is_active, verification_type")
         .eq("id", questId)
         .single();
 
     if (questError || !quest) {
-      console.error(
-        "Quest lookup error:",
-        questError
-      );
+      console.error("Quest lookup error:", questError);
 
       return NextResponse.json(
         {
@@ -121,8 +101,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message:
-            "Quest is not currently active.",
+          message: "Quest is not currently active.",
         },
         { status: 400 }
       );
@@ -134,8 +113,7 @@ export async function POST(request: Request) {
      */
 
     if (
-      quest.verification_type ===
-        "transaction" &&
+      quest.verification_type === "transaction" &&
       !transactionId
     ) {
       return NextResponse.json(
@@ -157,10 +135,7 @@ export async function POST(request: Request) {
      * We do NOT trust the frontend.
      */
 
-    if (
-      quest.verification_type ===
-      "transaction"
-    ) {
+    if (quest.verification_type === "transaction") {
       const match = transactionId.match(
         /^(0\.0\.\d+)@(\d+)\.(\d+)$/
       );
@@ -169,8 +144,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             success: false,
-            message:
-              "Invalid Hedera Transaction ID.",
+            message: "Invalid Hedera Transaction ID.",
           },
           { status: 400 }
         );
@@ -183,32 +157,33 @@ export async function POST(request: Request) {
       const mirrorTransactionId =
         `${accountId}-${seconds}-${nanos}`;
 
-      const mirrorNodeUrl =
-        `https://testnet.mirrornode.hedera.com/api/v1/transactions/${mirrorTransactionId}`;
+      /*
+       * Hedera MAINNET Mirror Node
+       *
+       * This MUST match /api/verify-transaction.
+       */
 
-      console.log(
-        "Verifying transaction:",
-        mirrorNodeUrl
+      const mirrorNodeUrl =
+        `https://mainnet.mirrornode.hedera.com/api/v1/transactions/${mirrorTransactionId}`;
+
+      console.log("Network: MAINNET");
+      console.log("Verifying transaction:", mirrorNodeUrl);
+
+      const mirrorResponse = await fetch(
+        mirrorNodeUrl,
+        {
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        }
       );
 
-      const mirrorResponse =
-        await fetch(
-          mirrorNodeUrl,
-          {
-            headers: {
-              Accept:
-                "application/json",
-            },
-            cache: "no-store",
-          }
-        );
-
-      const mirrorData =
-        await mirrorResponse.json();
+      const mirrorData = await mirrorResponse.json();
 
       if (!mirrorResponse.ok) {
         console.error(
-          "Mirror Node error:",
+          "Mainnet Mirror Node error:",
           mirrorResponse.status,
           mirrorData
         );
@@ -217,7 +192,7 @@ export async function POST(request: Request) {
           {
             success: false,
             message:
-              "Transaction could not be found on Hedera Testnet.",
+              "Transaction could not be found on Hedera Mainnet.",
           },
           { status: 400 }
         );
@@ -231,7 +206,7 @@ export async function POST(request: Request) {
           {
             success: false,
             message:
-              "No transaction was found with this Transaction ID.",
+              "No transaction was found with this Transaction ID on Hedera Mainnet.",
           },
           { status: 400 }
         );
@@ -241,10 +216,7 @@ export async function POST(request: Request) {
        * Transaction must be successful
        */
 
-      if (
-        transaction.result !==
-        "SUCCESS"
-      ) {
+      if (transaction.result !== "SUCCESS") {
         return NextResponse.json(
           {
             success: false,
@@ -255,182 +227,228 @@ export async function POST(request: Request) {
         );
       }
 
- /*
- * Verify HBAR transfers
- *
- * Sender must send at least 0.01 HBAR.
- * Receiver must receive exactly 0.01 HBAR.
- *
- * The sender amount can be slightly more negative
- * because Hedera transaction fees are also deducted
- * from the sender.
- */
+      /*
+       * Verify HBAR transfers
+       *
+       * Sender must send at least 0.01 HBAR.
+       * Receiver must receive exactly 0.01 HBAR.
+       *
+       * The sender amount can be slightly more negative
+       * because Hedera transaction fees are also deducted
+       * from the sender.
+       */
 
-const receiverAccountId = "0.0.10297065";
-const requiredTinybars = 1_000_000;
+      const receiverAccountId = "0.0.4331270";
+      const requiredTinybars = 1_000_000;
 
-const transfers = transaction.transfers || [];
+      const transfers = transaction.transfers || [];
 
-const senderTransfer = transfers.find(
-  (transfer: any) =>
-    transfer.account === walletAddress &&
-    Number(transfer.amount) <= -requiredTinybars
-);
+      const senderTransfer = transfers.find(
+        (transfer: any) =>
+          transfer.account === walletAddress &&
+          Number(transfer.amount) <= -requiredTinybars
+      );
 
-const receiverTransfer = transfers.find(
-  (transfer: any) =>
-    transfer.account === receiverAccountId &&
-    Number(transfer.amount) === requiredTinybars
-);
+      const receiverTransfer = transfers.find(
+        (transfer: any) =>
+          transfer.account === receiverAccountId &&
+          Number(transfer.amount) === requiredTinybars
+      );
 
-console.log("========== TRANSFER VERIFICATION ==========");
-console.log("Connected wallet:", walletAddress);
-console.log("Quest receiver:", receiverAccountId);
-console.log("Required tinybars:", requiredTinybars);
-console.log("All transfers:", transfers);
-console.log("Sender transfer:", senderTransfer);
-console.log("Receiver transfer:", receiverTransfer);
-console.log("============================================");
+      console.log(
+        "========== TRANSFER VERIFICATION =========="
+      );
+      console.log(
+        "Network:",
+        "Hedera Mainnet"
+      );
+      console.log(
+        "Connected wallet:",
+        walletAddress
+      );
+      console.log(
+        "Quest receiver:",
+        receiverAccountId
+      );
+      console.log(
+        "Required tinybars:",
+        requiredTinybars
+      );
+      console.log(
+        "All transfers:",
+        transfers
+      );
+      console.log(
+        "Sender transfer:",
+        senderTransfer
+      );
+      console.log(
+        "Receiver transfer:",
+        receiverTransfer
+      );
+      console.log(
+        "============================================"
+      );
 
-if (!senderTransfer) {
-  return NextResponse.json(
-    {
-      success: false,
-      message:
-        "The transaction does not contain a 0.01 HBAR transfer from your connected wallet.",
-    },
-    { status: 400 }
-  );
-}
+      /*
+       * Prevent sender and receiver from
+       * being the same account.
+       */
 
-if (!receiverTransfer) {
-  return NextResponse.json(
-    {
-      success: false,
-      message:
-        "The transaction was not sent to the quest receiver account.",
-    },
-    { status: 400 }
-  );
-}
+      if (walletAddress === receiverAccountId) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The connected wallet cannot be the quest receiver account.",
+          },
+          { status: 400 }
+        );
+      }
 
-console.log(
-  "Transaction transfer verification passed successfully."
-);
+      if (!senderTransfer) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The transaction does not contain a 0.01 HBAR transfer from your connected wallet.",
+          },
+          { status: 400 }
+        );
+      }
 
+      if (!receiverTransfer) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The transaction was not sent to the quest receiver account.",
+          },
+          { status: 400 }
+        );
+      }
+
+      console.log(
+        "Transaction transfer verification passed successfully."
+      );
     }
 
     /*
- * NFT QUEST SERVER-SIDE VERIFICATION
- *
- * Never trust the frontend "verified" state.
- * The NFT Token ID is verified again here.
- */
-if (quest.verification_type === "nft") {
-  if (!tokenId) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "An NFT Token ID is required for this quest.",
-      },
-      { status: 400 }
-    );
-  }
+     * NFT QUEST SERVER-SIDE VERIFICATION
+     *
+     * This remains available for future NFT quests.
+     * It now uses Hedera MAINNET as well.
+     */
 
-  /*
-   * Validate Hedera Token ID format.
-   */
-  if (!/^0\.0\.\d+$/.test(tokenId)) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "Invalid Hedera NFT Token ID.",
-      },
-      { status: 400 }
-    );
-  }
+    if (quest.verification_type === "nft") {
+      if (!tokenId) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "An NFT Token ID is required for this quest.",
+          },
+          { status: 400 }
+        );
+      }
 
-  /*
-   * Verify the NFT directly against
-   * Hedera Testnet Mirror Node.
-   */
-  const nftMirrorNodeUrl =
-    `https://testnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
+      /*
+       * Validate Hedera Token ID format.
+       */
 
-  console.log(
-    "Verifying NFT:",
-    nftMirrorNodeUrl
-  );
+      if (!/^0\.0\.\d+$/.test(tokenId)) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Invalid Hedera NFT Token ID.",
+          },
+          { status: 400 }
+        );
+      }
 
-  const nftResponse = await fetch(
-    nftMirrorNodeUrl,
-    {
-      headers: {
-        Accept: "application/json",
-      },
-      cache: "no-store",
+      /*
+       * Verify the NFT against
+       * Hedera MAINNET Mirror Node.
+       */
+
+      const nftMirrorNodeUrl =
+        `https://mainnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
+
+      console.log(
+        "Verifying NFT on Hedera Mainnet:",
+        nftMirrorNodeUrl
+      );
+
+      const nftResponse = await fetch(
+        nftMirrorNodeUrl,
+        {
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        }
+      );
+
+      const nftData =
+        await nftResponse.json();
+
+      if (!nftResponse.ok) {
+        console.error(
+          "NFT Mainnet Mirror Node error:",
+          nftResponse.status,
+          nftData
+        );
+
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "NFT could not be found on Hedera Mainnet.",
+          },
+          { status: 400 }
+        );
+      }
+
+      /*
+       * Make sure Mirror Node returned
+       * an actual token.
+       */
+
+      if (!nftData?.token_id) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "NFT could not be verified.",
+          },
+          { status: 400 }
+        );
+      }
+
+      /*
+       * NFT-only verification.
+       */
+
+      if (
+        nftData.type !==
+        "NON_FUNGIBLE_UNIQUE"
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The supplied Token ID is not an NFT.",
+          },
+          { status: 400 }
+        );
+      }
+
+      console.log(
+        "NFT server verification passed:",
+        nftData.token_id
+      );
     }
-  );
-
-  const nftData =
-    await nftResponse.json();
-
-  if (!nftResponse.ok) {
-    console.error(
-      "NFT Mirror Node error:",
-      nftResponse.status,
-      nftData
-    );
-
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "NFT could not be found on Hedera Testnet.",
-      },
-      { status: 400 }
-    );
-  }
-
-  /*
-   * Make sure Mirror Node returned
-   * an actual token.
-   */
-  if (!nftData?.token_id) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "NFT could not be verified.",
-      },
-      { status: 400 }
-    );
-  }
-
-  /*
-   * NFT-only verification.
-   */
-  if (
-    nftData.type !==
-    "NON_FUNGIBLE_UNIQUE"
-  ) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          "The supplied Token ID is not an NFT.",
-      },
-      { status: 400 }
-    );
-  }
-
-  console.log(
-    "NFT server verification passed:",
-    nftData.token_id
-  );
-}
 
     /*
      * Everything is verified.
@@ -522,6 +540,41 @@ if (quest.verification_type === "nft") {
      * Success
      */
 
+    console.log(
+      "========== QUEST COMPLETED =========="
+    );
+    console.log(
+      "Wallet:",
+      walletAddress
+    );
+    console.log(
+      "Quest:",
+      questId
+    );
+    console.log(
+      "XP earned:",
+      result.xp_earned
+    );
+    console.log(
+      "New XP:",
+      result.new_xp
+    );
+    console.log(
+      "Previous level:",
+      previousLevel
+    );
+    console.log(
+      "New level:",
+      result.new_level
+    );
+    console.log(
+      "Level up:",
+      levelUp
+    );
+    console.log(
+      "====================================="
+    );
+
     return NextResponse.json({
       success: true,
 
@@ -543,7 +596,6 @@ if (quest.verification_type === "nft") {
       level_up:
         levelUp,
     });
-
   } catch (error) {
     console.error(
       "Complete quest API error:",

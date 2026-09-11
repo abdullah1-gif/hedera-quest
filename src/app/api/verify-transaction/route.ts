@@ -4,6 +4,15 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/*
+ * WalletConnect / Hedera transaction ID:
+ *
+ * 0.0.10467536@1789119279.856792582
+ *
+ * Mirror Node transaction ID:
+ *
+ * 0.0.10467536-1789119279-856792582
+ */
 function toMirrorTransactionId(transactionId: string) {
   const match = transactionId.match(
     /^(0\.0\.\d+)@(\d+)\.(\d+)$/
@@ -20,6 +29,19 @@ function toMirrorTransactionId(transactionId: string) {
   return `${payerAccount}-${seconds}-${nanos}`;
 }
 
+/*
+ * Mainnet account that receives the quest payment.
+ *
+ * IMPORTANT:
+ * This is the REAL MAINNET Hedera receiver account.
+ */
+const QUEST_RECEIVER_ACCOUNT = "0.0.4331270";
+
+/*
+ * 0.01 HBAR = 1,000,000 tinybars
+ */
+const QUEST_PAYMENT_TINYBARS = 1_000_000;
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -34,6 +56,15 @@ export async function POST(request: Request) {
         ? body.transactionId.trim()
         : "";
 
+    const questId =
+      typeof body.questId === "string"
+        ? body.questId.trim()
+        : "";
+
+    /*
+     * Validate wallet address.
+     */
+
     if (!walletAddress) {
       return NextResponse.json(
         {
@@ -43,6 +74,10 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    /*
+     * Validate transaction ID.
+     */
 
     if (!transactionId) {
       return NextResponse.json(
@@ -55,9 +90,21 @@ export async function POST(request: Request) {
     }
 
     /*
-     * WalletConnect / Hedera format:
-     *
-     * 0.0.10467536@1789119279.856792582
+     * Validate quest ID.
+     */
+
+    if (!questId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Quest ID is required.",
+        },
+        { status: 400 }
+      );
+    }
+
+    /*
+     * Validate WalletConnect / Hedera transaction ID.
      */
 
     const match = transactionId.match(
@@ -78,10 +125,8 @@ export async function POST(request: Request) {
     const transactionPayer = match[1];
 
     /*
-     * The account embedded in the transaction ID
+     * The payer account embedded inside the transaction ID
      * must match the connected wallet.
-     *
-     * This is our primary payer verification.
      */
 
     if (transactionPayer !== walletAddress) {
@@ -96,7 +141,9 @@ export async function POST(request: Request) {
     }
 
     /*
-     * Safe test mode
+     * Safe test mode.
+     *
+     * Disabled automatically unless QUEST_TEST_MODE=true.
      */
 
     const TEST_WALLET = "0.0.99999999";
@@ -119,19 +166,19 @@ export async function POST(request: Request) {
           new Date().toISOString(),
         result: "SUCCESS",
         payerAccount: TEST_WALLET,
+        receiverAccount:
+          QUEST_RECEIVER_ACCOUNT,
+        amountTinybars:
+          QUEST_PAYMENT_TINYBARS,
+        amountHbar: 0.01,
         transactionHash:
           "TEST_TRANSACTION_HASH",
       });
     }
 
     /*
-     * Convert WalletConnect format:
-     *
-     * 0.0.10467536@1789119279.856792582
-     *
-     * into Mirror Node format:
-     *
-     * 0.0.10467536-1789119279-856792582
+     * Convert WalletConnect transaction ID
+     * into Mirror Node transaction ID.
      */
 
     const mirrorTransactionId =
@@ -148,18 +195,32 @@ export async function POST(request: Request) {
       );
     }
 
+    /*
+     * MAINNET Mirror Node.
+     */
+
     const mirrorNodeUrl =
-      `https://testnet.mirrornode.hedera.com/api/v1/transactions/${encodeURIComponent(
+      `https://mainnet.mirrornode.hedera.com/api/v1/transactions/${encodeURIComponent(
         mirrorTransactionId
       )}`;
 
     console.log(
-      "========== DIRECT MIRROR NODE VERIFICATION =========="
+      "========== MAINNET MIRROR NODE VERIFICATION =========="
     );
 
     console.log(
       "Connected wallet:",
       walletAddress
+    );
+
+    console.log(
+      "Quest ID:",
+      questId
+    );
+
+    console.log(
+      "Expected memo:",
+      `Hedera Quest: ${questId}`
     );
 
     console.log(
@@ -178,7 +239,17 @@ export async function POST(request: Request) {
     );
 
     console.log(
-      "======================================================"
+      "Expected receiver:",
+      QUEST_RECEIVER_ACCOUNT
+    );
+
+    console.log(
+      "Expected amount:",
+      `${QUEST_PAYMENT_TINYBARS} tinybars (0.01 HBAR)`
+    );
+
+    console.log(
+      "========================================================"
     );
 
     /*
@@ -261,15 +332,20 @@ export async function POST(request: Request) {
             : [];
 
         /*
-         * Transaction not indexed yet.
+         * Transaction has not been indexed yet.
          */
 
-        if (!response.ok || transactions.length === 0) {
+        if (
+          !response.ok ||
+          transactions.length === 0
+        ) {
           console.log(
             "Transaction not available yet."
           );
 
-          if (attempt < MAX_ATTEMPTS) {
+          if (
+            attempt < MAX_ATTEMPTS
+          ) {
             const delay =
               RETRY_DELAYS[attempt - 1] ??
               4000;
@@ -285,10 +361,7 @@ export async function POST(request: Request) {
         }
 
         /*
-         * A specific transaction ID can have multiple
-         * entries when submitted to multiple nodes.
-         *
-         * We therefore look for the successful entry.
+         * Find exact transaction ID.
          */
 
         const matchingTransaction =
@@ -327,7 +400,9 @@ export async function POST(request: Request) {
             )
           );
 
-          if (attempt < MAX_ATTEMPTS) {
+          if (
+            attempt < MAX_ATTEMPTS
+          ) {
             const delay =
               RETRY_DELAYS[attempt - 1] ??
               4000;
@@ -352,8 +427,7 @@ export async function POST(request: Request) {
         );
 
         /*
-         * Verify the transaction ID returned by
-         * Mirror Node is exactly the one requested.
+         * Verify exact transaction ID.
          */
 
         if (
@@ -372,11 +446,7 @@ export async function POST(request: Request) {
         }
 
         /*
-         * Verify transaction result.
-         *
-         * Hedera successful transaction:
-         *
-         * SUCCESS
+         * Verify Hedera transaction result.
          */
 
         if (
@@ -426,30 +496,243 @@ export async function POST(request: Request) {
         }
 
         /*
-         * IMPORTANT:
+         * SECURITY CHECK #1
          *
-         * We intentionally DO NOT reject the transaction
-         * based on matchingTransaction.payer_account_id.
+         * Verify the transaction memo belongs to
+         * this exact quest.
          *
-         * Your previous logs proved that Mirror Node can
-         * return that field as null even though the exact
-         * transaction was successfully found.
+         * TransactionQuest sends:
          *
-         * The transaction ID itself already contains:
+         * Hedera Quest: <questId>
          *
-         * 0.0.10467536
+         * Hedera Mirror Node exposes the memo as
+         * memo_base64.
+         */
+
+        const expectedMemo =
+          `Hedera Quest: ${questId}`;
+
+        let actualMemo = "";
+
+        if (
+          typeof matchingTransaction.memo_base64 ===
+          "string"
+        ) {
+          try {
+            actualMemo =
+              Buffer.from(
+                matchingTransaction.memo_base64,
+                "base64"
+              ).toString("utf8");
+          } catch (error) {
+            console.error(
+              "Unable to decode transaction memo:",
+              error
+            );
+          }
+        }
+
+        console.log(
+          "Expected transaction memo:",
+          expectedMemo
+        );
+
+        console.log(
+          "Actual transaction memo:",
+          actualMemo
+        );
+
+        if (
+          actualMemo !== expectedMemo
+        ) {
+          console.error(
+            "Transaction memo does not match the requested quest."
+          );
+
+          return NextResponse.json(
+            {
+              success: false,
+
+              message:
+                "This transaction is not linked to the requested quest.",
+
+              transactionId,
+
+              questId,
+            },
+            { status: 400 }
+          );
+        }
+
+        /*
+         * SECURITY CHECK #2
          *
-         * and we already verified that against the
-         * connected wallet above.
+         * Verify the transaction actually contains:
+         *
+         * connected wallet
+         *       ↓
+         * 0.01 HBAR
+         *       ↓
+         * quest receiver
+         *
+         * Mirror Node provides transfers as account
+         * balance changes in tinybars.
+         */
+
+        const transfers =
+          Array.isArray(
+            matchingTransaction.transfers
+          )
+            ? matchingTransaction.transfers
+            : [];
+
+        console.log(
+          "Transaction transfers:",
+          transfers
+        );
+
+        /*
+         * Find the exact receiver transfer.
+         */
+
+        const receiverTransfer =
+          transfers.find(
+            (transfer: any) => {
+              return (
+                transfer?.account ===
+                  QUEST_RECEIVER_ACCOUNT &&
+                Number(
+                  transfer?.amount
+                ) ===
+                  QUEST_PAYMENT_TINYBARS
+              );
+            }
+          );
+
+        if (!receiverTransfer) {
+          console.error(
+            "Expected quest receiver transfer was not found."
+          );
+
+          console.error({
+            expectedReceiver:
+              QUEST_RECEIVER_ACCOUNT,
+
+            expectedAmountTinybars:
+              QUEST_PAYMENT_TINYBARS,
+
+            transfers,
+          });
+
+          return NextResponse.json(
+            {
+              success: false,
+
+              message:
+                "This transaction does not contain the required 0.01 HBAR payment to the quest receiver.",
+
+              transactionId,
+
+              expectedReceiver:
+                QUEST_RECEIVER_ACCOUNT,
+
+              expectedAmountTinybars:
+                QUEST_PAYMENT_TINYBARS,
+            },
+            { status: 400 }
+          );
+        }
+
+        /*
+         * SECURITY CHECK #3
+         *
+         * Find the connected wallet transfer.
+         *
+         * We don't require the payer amount to be exactly
+         * -0.01 HBAR because Hedera transaction fees can
+         * also affect the payer balance.
+         *
+         * We only require that the connected wallet is
+         * actually involved in the transaction and that
+         * the exact 0.01 HBAR receiver payment exists.
+         */
+
+        const payerTransfer =
+          transfers.find(
+            (transfer: any) => {
+              return (
+                transfer?.account ===
+                walletAddress
+              );
+            }
+          );
+
+        if (!payerTransfer) {
+          console.error(
+            "Connected wallet transfer was not found."
+          );
+
+          return NextResponse.json(
+            {
+              success: false,
+
+              message:
+                "The connected wallet was not found in the transaction transfers.",
+
+              transactionId,
+            },
+            { status: 400 }
+          );
+        }
+
+        /*
+         * Ensure the connected wallet is not the receiver
+         * of the quest payment.
+         */
+
+        if (
+          walletAddress ===
+          QUEST_RECEIVER_ACCOUNT
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+
+              message:
+                "The connected wallet cannot be the quest receiver.",
+
+              transactionId,
+            },
+            { status: 400 }
+          );
+        }
+
+        /*
+         * Transaction is now fully verified.
+         *
+         * We intentionally do NOT use payer_account_id
+         * as the rejection criterion because the previous
+         * transaction showed that field can be null even
+         * when the transaction itself is valid.
          */
 
         console.log(
-          "========== TRANSACTION VERIFIED =========="
+          "========== MAINNET TRANSACTION VERIFIED =========="
         );
 
         console.log(
           "Wallet:",
           walletAddress
+        );
+
+        console.log(
+          "Quest ID:",
+          questId
+        );
+
+        console.log(
+          "Verified memo:",
+          actualMemo
         );
 
         console.log(
@@ -473,8 +756,23 @@ export async function POST(request: Request) {
         );
 
         console.log(
-          "Payer field:",
-          matchingTransaction.payer_account_id
+          "Expected receiver:",
+          QUEST_RECEIVER_ACCOUNT
+        );
+
+        console.log(
+          "Verified receiver:",
+          receiverTransfer.account
+        );
+
+        console.log(
+          "Verified amount:",
+          receiverTransfer.amount
+        );
+
+        console.log(
+          "Payer transfer:",
+          payerTransfer
         );
 
         console.log(
@@ -483,7 +781,7 @@ export async function POST(request: Request) {
         );
 
         console.log(
-          "==========================================="
+          "===================================================="
         );
 
         /*
@@ -494,9 +792,11 @@ export async function POST(request: Request) {
           success: true,
 
           message:
-            "Hedera transaction verified successfully.",
+            "Hedera Mainnet transaction verified successfully.",
 
           transactionId,
+
+          questId,
 
           transactionType:
             matchingTransaction.name,
@@ -510,8 +810,19 @@ export async function POST(request: Request) {
             null,
 
           payerAccount:
-            matchingTransaction.payer_account_id ||
             walletAddress,
+
+          receiverAccount:
+            QUEST_RECEIVER_ACCOUNT,
+
+          amountTinybars:
+            QUEST_PAYMENT_TINYBARS,
+
+          amountHbar:
+            0.01,
+
+          memo:
+            actualMemo,
 
           transactionHash:
             matchingTransaction.transaction_hash ||
@@ -524,7 +835,9 @@ export async function POST(request: Request) {
         );
       }
 
-      if (attempt < MAX_ATTEMPTS) {
+      if (
+        attempt < MAX_ATTEMPTS
+      ) {
         const delay =
           RETRY_DELAYS[attempt - 1] ??
           4000;
@@ -542,11 +855,12 @@ export async function POST(request: Request) {
      */
 
     console.error(
-      "========== TRANSACTION VERIFICATION FAILED =========="
+      "========== MAINNET TRANSACTION VERIFICATION FAILED =========="
     );
 
     console.error({
       walletAddress,
+      questId,
       transactionId,
       mirrorTransactionId,
       lastStatus,
@@ -554,7 +868,7 @@ export async function POST(request: Request) {
     });
 
     console.error(
-      "======================================================"
+      "============================================================="
     );
 
     return NextResponse.json(
@@ -562,7 +876,7 @@ export async function POST(request: Request) {
         success: false,
 
         message:
-          "Transaction was submitted, but Hedera Mirror Node has not indexed it yet. Please try verification again in a few seconds.",
+          "Transaction was submitted, but Hedera Mainnet Mirror Node has not indexed it yet. Please try verification again in a few seconds.",
 
         transactionId,
       },

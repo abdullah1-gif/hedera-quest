@@ -76,6 +76,10 @@ export default function TransactionQuest({
         hederaDAppConnector.signers
       );
       console.log(
+        "Network:",
+        "Hedera Mainnet"
+      );
+      console.log(
         "=========================================="
       );
 
@@ -101,59 +105,98 @@ export default function TransactionQuest({
       );
 
       /*
-       * Quest receiver
+       * 4. Quest receiver
+       *
+       * IMPORTANT:
+       * This is the MAINNET receiver account.
        */
 
       const receiverAccountId =
-        "0.0.10297065";
+        AccountId.fromString("0.0.4331270");
 
       console.log(
         "Quest receiver:",
-        receiverAccountId
+        receiverAccountId.toString()
       );
 
       /*
-       * 4. Create transaction
+       * 5. Quest memo
+       */
+
+      const questMemo =
+        `Hedera Quest: ${questId}`;
+
+      console.log(
+        "Quest memo:",
+        questMemo
+      );
+
+      /*
+       * 6. Create transaction
        *
        * Exactly 0.01 HBAR.
-       *
-       * IMPORTANT:
-       * We create the transaction ID here because
-       * the transaction must contain a valid payer/start
-       * timestamp before HashPack signs it.
        */
 
       const transaction =
-        new TransferTransaction()
-          .addHbarTransfer(
-            senderAccountId,
-            new Hbar(-0.01)
-          )
-          .addHbarTransfer(
-            receiverAccountId,
-            new Hbar(0.01)
-          )
-          .setTransactionMemo(
-            `Hedera Quest: ${questId}`
-          )
-          .setTransactionId(
-            TransactionId.generate(
-              senderAccountId
-            )
-          );
+  new TransferTransaction()
+    .addHbarTransfer(
+      senderAccountId,
+      new Hbar(-0.01)
+    )
+    .addHbarTransfer(
+      receiverAccountId,
+      new Hbar(0.01)
+    )
+    .setTransactionMemo(
+      questMemo
+    )
+    .setTransactionId(
+      TransactionId.generate(
+        senderAccountId
+      )
+    );
 
       /*
-       * Keep our locally-created transaction ID only
-       * for debugging. We do NOT assume that it is the
-       * final transaction ID returned by the wallet.
+       * Keep locally-created transaction ID only
+       * for debugging.
        */
 
       const localTransactionId =
         transaction.transactionId?.toString();
 
       console.log(
-        "Local transaction ID before HashPack:",
+        "========== TRANSACTION BUILD DEBUG =========="
+      );
+      console.log(
+        "Sender:",
+        senderAccountId.toString()
+      );
+      console.log(
+        "Receiver:",
+        receiverAccountId.toString()
+      );
+      console.log(
+        "Amount:",
+        "0.01 HBAR"
+      );
+      console.log(
+        "Amount in tinybars:",
+        "1000000"
+      );
+      console.log(
+        "Memo:",
+        questMemo
+      );
+      console.log(
+        "Local transaction ID:",
         localTransactionId
+      );
+      console.log(
+        "Network:",
+        "mainnet"
+      );
+      console.log(
+        "=============================================="
       );
 
       setMessage(
@@ -161,26 +204,40 @@ export default function TransactionQuest({
       );
 
       /*
-       * 5. Ask HashPack to sign and execute
+       * 7. Convert the FINAL frozen transaction
+       * to Base64.
+       */
+
+      const transactionList =
+        transactionToBase64String(
+          transaction
+        );
+
+      console.log(
+        "Transaction serialized successfully."
+      );
+
+      /*
+       * 8. Ask HashPack to sign and execute
        */
 
       const result =
         await hederaDAppConnector.signAndExecuteTransaction(
           {
             signerAccountId:
-              `hedera:testnet:${senderAccountId.toString()}`,
+              `hedera:mainnet:${senderAccountId.toString()}`,
 
-            transactionList:
-              transactionToBase64String(
-                transaction
-              ),
+            transactionList,
           }
         );
 
       console.log(
         "========== HEDERA TRANSACTION RESULT =========="
       );
-      console.log("Raw result:", result);
+      console.log(
+        "Raw result:",
+        result
+      );
       console.log(
         "Result keys:",
         result &&
@@ -198,10 +255,7 @@ export default function TransactionQuest({
       );
 
       /*
-       * 6. Extract the ACTUAL transaction ID
-       *
-       * Different versions/wallet implementations can
-       * expose the response slightly differently.
+       * 9. Extract the ACTUAL transaction ID
        */
 
       const rawResult =
@@ -222,8 +276,8 @@ export default function TransactionQuest({
           : "";
 
       /*
-       * Some WalletConnect responses may return the
-       * transaction response as a JSON string.
+       * Some WalletConnect responses may return
+       * the transaction response as a JSON string.
        */
 
       if (
@@ -232,7 +286,9 @@ export default function TransactionQuest({
       ) {
         try {
           const parsedResult =
-            JSON.parse(rawResult.result);
+            JSON.parse(
+              rawResult.result
+            );
 
           transactionId =
             parsedResult?.transactionId ??
@@ -244,8 +300,7 @@ export default function TransactionQuest({
       }
 
       /*
-       * If the connector does not expose a transaction ID,
-       * keep the locally-created ID as a fallback.
+       * Fallback to our locally-created transaction ID.
        */
 
       if (!transactionId) {
@@ -272,6 +327,26 @@ export default function TransactionQuest({
         senderAccountId.toString()
       );
       console.log(
+        "Network:",
+        "mainnet"
+      );
+      console.log(
+        "Quest receiver:",
+        receiverAccountId.toString()
+      );
+      console.log(
+        "Expected payment:",
+        "0.01 HBAR"
+      );
+      console.log(
+        "Expected tinybars:",
+        1_000_000
+      );
+      console.log(
+        "Transaction memo:",
+        questMemo
+      );
+      console.log(
         "Local transaction ID:",
         localTransactionId
       );
@@ -288,12 +363,7 @@ export default function TransactionQuest({
       );
 
       /*
-       * 7. VERIFY TRANSACTION
-       *
-       * Mirror Node can take a few seconds to index a
-       * freshly submitted transaction.
-       *
-       * We therefore retry verification automatically.
+       * 10. VERIFY TRANSACTION
        */
 
       const maxVerificationAttempts = 6;
@@ -318,11 +388,14 @@ export default function TransactionQuest({
         );
 
         /*
-         * Give Mirror Node a moment before the first
-         * verification request.
+         * Give Mirror Node time to index transaction.
          */
+
         await new Promise((resolve) =>
-          setTimeout(resolve, verificationDelay)
+          setTimeout(
+            resolve,
+            verificationDelay
+          )
         );
 
         verifyResponse =
@@ -342,6 +415,8 @@ export default function TransactionQuest({
 
                 transactionId:
                   transactionId.toString(),
+
+                questId,
               }),
             }
           );
@@ -358,6 +433,7 @@ export default function TransactionQuest({
         /*
          * Transaction successfully verified.
          */
+
         if (
           verifyResponse.ok &&
           verifyData.success
@@ -366,28 +442,30 @@ export default function TransactionQuest({
         }
 
         /*
-         * If this was the final attempt, stop.
+         * Final attempt.
          */
+
         if (
-          attempt === maxVerificationAttempts
+          attempt ===
+          maxVerificationAttempts
         ) {
           break;
         }
 
-        /*
-         * Wait before the next verification attempt.
-         */
         setMessage(
           "Transaction submitted. Waiting for Hedera Mirror Node..."
         );
 
         await new Promise((resolve) =>
-          setTimeout(resolve, verificationDelay)
+          setTimeout(
+            resolve,
+            verificationDelay
+          )
         );
       }
 
       /*
-       * Verification failed after all retries.
+       * Verification failed.
        */
 
       if (
@@ -403,7 +481,7 @@ export default function TransactionQuest({
       }
 
       /*
-       * Transaction is now verified.
+       * Transaction verified.
        */
 
       setMessage(
@@ -411,7 +489,7 @@ export default function TransactionQuest({
       );
 
       /*
-       * 8. ONLY NOW complete quest
+       * 11. Complete quest
        */
 
       const response =
@@ -446,7 +524,7 @@ export default function TransactionQuest({
       );
 
       /*
-       * Quest completion failed
+       * Quest completion failed.
        */
 
       if (
@@ -462,7 +540,7 @@ export default function TransactionQuest({
       }
 
       /*
-       * 9. XP / Level data
+       * 12. XP / Level data
        */
 
       setXpEarned(
@@ -524,7 +602,7 @@ export default function TransactionQuest({
       <p className="mt-3 leading-7 text-slate-400">
         Send a small 0.01 HBAR transaction using your
         connected HashPack wallet. Your transaction will
-        then be verified on the Hedera Testnet.
+        then be verified on the Hedera Mainnet.
       </p>
 
       <div className="mt-6 space-y-3">
@@ -545,7 +623,7 @@ export default function TransactionQuest({
           </p>
 
           <p className="mt-1 font-medium">
-            Send 0.01 HBAR on Testnet
+            Send 0.01 HBAR on Mainnet
           </p>
         </div>
 

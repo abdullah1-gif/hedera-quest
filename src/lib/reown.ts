@@ -29,8 +29,8 @@ const metadata = {
 export const hederaNativeAdapter = new HederaAdapter({
   projectId,
   networks: [
-    HederaChainDefinition.Native.Testnet,
     HederaChainDefinition.Native.Mainnet,
+    HederaChainDefinition.Native.Testnet,
   ],
   namespace: hederaNamespace,
 });
@@ -50,8 +50,8 @@ export const appKit = createAppKit({
   metadata,
 
   networks: [
-    HederaChainDefinition.Native.Testnet,
     HederaChainDefinition.Native.Mainnet,
+    HederaChainDefinition.Native.Testnet,
   ],
 
   features: {
@@ -62,13 +62,12 @@ export const appKit = createAppKit({
 /*
  * Native Hedera WalletConnect extension connector.
  *
- * This is used specifically for browser-extension wallets
- * such as HashPack. The existing AppKit setup above remains
- * untouched for now so we do not break the current flow.
+ * Mainnet is now the active network for the native
+ * HashPack transaction flow.
  */
 export const hederaDAppConnector = new DAppConnector(
   metadata,
-  LedgerId.TESTNET,
+  LedgerId.MAINNET,
   projectId,
 );
 

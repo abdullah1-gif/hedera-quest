@@ -4,22 +4,22 @@ import Footer from "@/components/Footer";
 const pengus = [
   {
     id: "001",
-    image: "/hedera-quest/pengu-01.png",
+    image: "/hedera-quest/pengu-rebel-01.png",
     name: "Pengu #001",
   },
   {
     id: "002",
-    image: "/hedera-quest/pengu-02.png",
+    image: "/hedera-quest/pengu-rebel-02.png",
     name: "Pengu #002",
   },
   {
     id: "003",
-    image: "/hedera-quest/pengu-03.png",
+    image: "/hedera-quest/pengu-rebel-03.png",
     name: "Pengu #003",
   },
   {
     id: "004",
-    image: "/hedera-quest/pengu-04.png",
+    image: "/hedera-quest/pengu-rebel-04.png",
     name: "Pengu #004",
   },
 ];
@@ -294,13 +294,13 @@ export default function Home() {
 
             <div className="flex items-center gap-2">
 
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_9px_rgba(34,211,238,0.8)]" />
+  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
 
-              <p className="text-[10px] font-black uppercase tracking-[0.24em] text-cyan-400">
-                The Collection
-              </p>
+  <p className="text-[10px] font-black uppercase tracking-[0.24em] text-cyan-400">
+    The Collection
+  </p>
 
-            </div>
+</div>
 
             <h2 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
               Meet the Rebels
