@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { appKit } from "@/lib/reown";
+import { hederaDAppConnector } from "@/lib/reown";
 import { getLevelTitle } from "@/lib/levelTitles";
 import {
   TransferTransaction,
@@ -42,54 +42,7 @@ export default function TransactionQuest({
 
     try {
       /*
-       * 1. Get connected wallet provider
-       */
-
-      const provider =
-        appKit.getWalletProvider() as any;
-
-      console.log(
-        "========== HEDERA WALLET DEBUG =========="
-      );
-      console.log("Provider:", provider);
-      console.log(
-        "Session:",
-        provider?.session
-      );
-      console.log(
-        "Native transaction method:",
-        typeof provider?.hedera_signAndExecuteTransaction
-      );
-      console.log(
-        "=========================================="
-      );
-
-      if (!provider) {
-        setMessage(
-          "Wallet provider not available. Please reconnect HashPack."
-        );
-        return;
-      }
-
-      if (!provider.session) {
-        setMessage(
-          "Native Hedera session not found. Please reconnect using WalletConnect."
-        );
-        return;
-      }
-
-      if (
-        typeof provider.hedera_signAndExecuteTransaction !==
-        "function"
-      ) {
-        setMessage(
-          "Native Hedera transaction provider is not available."
-        );
-        return;
-      }
-
-      /*
-       * 2. Get wallet address
+       * 1. Get connected wallet address
        */
 
       const walletAddress =
@@ -105,11 +58,47 @@ export default function TransactionQuest({
       }
 
       /*
-       * 3. Convert wallet address to Hedera AccountId
+       * 2. Get Hedera AccountId
        */
 
       const senderAccountId =
         AccountId.fromString(walletAddress);
+
+      console.log(
+        "========== HEDERA WALLET DEBUG =========="
+      );
+      console.log(
+        "Connected wallet:",
+        senderAccountId.toString()
+      );
+      console.log(
+        "Native Hedera signers:",
+        hederaDAppConnector.signers
+      );
+      console.log(
+        "=========================================="
+      );
+
+      /*
+       * 3. Find the native Hedera signer
+       */
+
+      const signer =
+        hederaDAppConnector.getSigner(
+          senderAccountId
+        );
+
+      if (!signer) {
+        setMessage(
+          "HashPack session is not available. Please reconnect HashPack."
+        );
+        return;
+      }
+
+      console.log(
+        "Native HashPack signer found:",
+        signer.getAccountId().toString()
+      );
 
       /*
        * Quest receiver
@@ -126,7 +115,12 @@ export default function TransactionQuest({
       /*
        * 4. Create transaction
        *
-       * Exactly 0.01 HBAR
+       * Exactly 0.01 HBAR.
+       *
+       * IMPORTANT:
+       * We create the transaction ID here because
+       * the transaction must contain a valid payer/start
+       * timestamp before HashPack signs it.
        */
 
       const transaction =
@@ -148,6 +142,20 @@ export default function TransactionQuest({
             )
           );
 
+      /*
+       * Keep our locally-created transaction ID only
+       * for debugging. We do NOT assume that it is the
+       * final transaction ID returned by the wallet.
+       */
+
+      const localTransactionId =
+        transaction.transactionId?.toString();
+
+      console.log(
+        "Local transaction ID before HashPack:",
+        localTransactionId
+      );
+
       setMessage(
         "Please confirm the 0.01 HBAR transaction in HashPack..."
       );
@@ -157,9 +165,10 @@ export default function TransactionQuest({
        */
 
       const result =
-        await provider.hedera_signAndExecuteTransaction(
+        await hederaDAppConnector.signAndExecuteTransaction(
           {
-            signerAccountId: `hedera:testnet:${senderAccountId.toString()}`,
+            signerAccountId:
+              `hedera:testnet:${senderAccountId.toString()}`,
 
             transactionList:
               transactionToBase64String(
@@ -169,20 +178,84 @@ export default function TransactionQuest({
         );
 
       console.log(
-        "Hedera transaction result:",
-        result
+        "========== HEDERA TRANSACTION RESULT =========="
+      );
+      console.log("Raw result:", result);
+      console.log(
+        "Result keys:",
+        result &&
+          typeof result === "object"
+          ? Object.keys(
+              result as unknown as Record<
+                string,
+                unknown
+              >
+            )
+          : []
+      );
+      console.log(
+        "==============================================="
       );
 
       /*
-       * 6. Get transaction ID
+       * 6. Extract the ACTUAL transaction ID
+       *
+       * Different versions/wallet implementations can
+       * expose the response slightly differently.
        */
 
-      const transactionId =
-        result?.transactionId;
+      const rawResult =
+        result as any;
+
+      const returnedTransactionId =
+        rawResult?.transactionId ??
+        rawResult?.transaction_id ??
+        rawResult?.result?.transactionId ??
+        rawResult?.result?.transaction_id ??
+        rawResult?.response?.transactionId ??
+        rawResult?.response?.transaction_id ??
+        null;
+
+      let transactionId =
+        typeof returnedTransactionId === "string"
+          ? returnedTransactionId
+          : "";
+
+      /*
+       * Some WalletConnect responses may return the
+       * transaction response as a JSON string.
+       */
+
+      if (
+        !transactionId &&
+        typeof rawResult?.result === "string"
+      ) {
+        try {
+          const parsedResult =
+            JSON.parse(rawResult.result);
+
+          transactionId =
+            parsedResult?.transactionId ??
+            parsedResult?.transaction_id ??
+            "";
+        } catch {
+          // Ignore invalid JSON result.
+        }
+      }
+
+      /*
+       * If the connector does not expose a transaction ID,
+       * keep the locally-created ID as a fallback.
+       */
+
+      if (!transactionId) {
+        transactionId =
+          localTransactionId || "";
+      }
 
       if (!transactionId) {
         setMessage(
-          "Transaction was submitted but no transaction ID was returned."
+          "Transaction was submitted but no transaction ID could be determined."
         );
         return;
       }
@@ -199,7 +272,15 @@ export default function TransactionQuest({
         senderAccountId.toString()
       );
       console.log(
-        "transactionId:",
+        "Local transaction ID:",
+        localTransactionId
+      );
+      console.log(
+        "Returned transaction ID:",
+        returnedTransactionId
+      );
+      console.log(
+        "Transaction ID used for verification:",
         transactionId
       );
       console.log(
@@ -209,53 +290,113 @@ export default function TransactionQuest({
       /*
        * 7. VERIFY TRANSACTION
        *
-       * We do NOT give XP yet.
+       * Mirror Node can take a few seconds to index a
+       * freshly submitted transaction.
+       *
+       * We therefore retry verification automatically.
        */
 
-      setMessage(
-        "Transaction submitted. Verifying it on Hedera Testnet..."
-      );
+      const maxVerificationAttempts = 6;
+      const verificationDelay = 2000;
 
-      const verifyResponse =
-        await fetch(
-          "/api/verify-transaction",
-          {
-            method: "POST",
+      let verifyData: any = null;
+      let verifyResponse: Response | null = null;
 
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-
-            body: JSON.stringify({
-              walletAddress:
-                senderAccountId.toString(),
-
-              transactionId:
-                transactionId.toString(),
-            }),
-          }
+      for (
+        let attempt = 1;
+        attempt <= maxVerificationAttempts;
+        attempt++
+      ) {
+        setMessage(
+          attempt === 1
+            ? "Transaction submitted. Waiting for Hedera verification..."
+            : `Transaction submitted. Checking Hedera verification... (${attempt}/${maxVerificationAttempts})`
         );
 
-      const verifyData =
-        await verifyResponse.json();
+        console.log(
+          `========== TRANSACTION VERIFICATION ATTEMPT ${attempt}/${maxVerificationAttempts} ==========`
+        );
 
-      console.log(
-        "Transaction verification:",
-        verifyData
-      );
+        /*
+         * Give Mirror Node a moment before the first
+         * verification request.
+         */
+        await new Promise((resolve) =>
+          setTimeout(resolve, verificationDelay)
+        );
+
+        verifyResponse =
+          await fetch(
+            "/api/verify-transaction",
+            {
+              method: "POST",
+
+              headers: {
+                "Content-Type":
+                  "application/json",
+              },
+
+              body: JSON.stringify({
+                walletAddress:
+                  senderAccountId.toString(),
+
+                transactionId:
+                  transactionId.toString(),
+              }),
+            }
+          );
+
+        verifyData =
+          await verifyResponse.json();
+
+        console.log(
+          "Transaction verification attempt:",
+          attempt,
+          verifyData
+        );
+
+        /*
+         * Transaction successfully verified.
+         */
+        if (
+          verifyResponse.ok &&
+          verifyData.success
+        ) {
+          break;
+        }
+
+        /*
+         * If this was the final attempt, stop.
+         */
+        if (
+          attempt === maxVerificationAttempts
+        ) {
+          break;
+        }
+
+        /*
+         * Wait before the next verification attempt.
+         */
+        setMessage(
+          "Transaction submitted. Waiting for Hedera Mirror Node..."
+        );
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, verificationDelay)
+        );
+      }
 
       /*
-       * Verification failed
+       * Verification failed after all retries.
        */
 
       if (
-        !verifyResponse.ok ||
-        !verifyData.success
+        !verifyResponse?.ok ||
+        !verifyData?.success
       ) {
         setMessage(
-          verifyData.message ||
-            "Transaction verification failed."
+          verifyData?.message ||
+            "Transaction verification failed. Please try again in a few seconds."
         );
 
         return;
@@ -343,7 +484,6 @@ export default function TransactionQuest({
       setMessage(
         `Quest completed successfully! +${data.xp_earned} XP 🎉`
       );
-
     } catch (error: any) {
       console.error(
         "HBAR transaction error:",
