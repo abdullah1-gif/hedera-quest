@@ -33,7 +33,11 @@ export default function Footer() {
             >
 
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-400/15 bg-cyan-400/[0.06] text-xl transition duration-200 group-hover:border-cyan-400/30 group-hover:bg-cyan-400/[0.1]">
-                🐧
+                <img
+                src="/hedera-quest/logo.png"
+                alt="Pengu Rebel"
+                className="h-full w-full object-cover"
+              />
               </div>
 
               <div>

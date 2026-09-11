@@ -37,7 +37,11 @@ export default function Header() {
             <div className="absolute -inset-1 rounded-2xl bg-cyan-400/10 blur-md transition-all duration-300 group-hover:bg-cyan-400/20" />
 
             <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/[0.12] to-blue-500/[0.06] text-2xl shadow-lg shadow-cyan-500/[0.05] transition-all duration-300 group-hover:border-cyan-400/35 group-hover:from-cyan-400/[0.18] group-hover:to-blue-500/[0.1]">
-              🐧
+              <img
+                src="/hedera-quest/logo.png"
+                alt="Pengu Rebel"
+                className="h-full w-full object-cover"
+              />
             </div>
           </div>
 
