@@ -4,22 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type DashboardStats = {
-  quests: number;
-  achievements: number;
+  quests: number | null;
+  achievements: number | null;
 };
 
 export default function AdminPage() {
   const [walletAddress, setWalletAddress] = useState("");
   const [stats, setStats] = useState<DashboardStats>({
-    quests: 0,
-    achievements: 0,
+    quests: null,
+    achievements: null,
   });
 
   const [loadingStats, setLoadingStats] = useState(true);
+  const [statsAvailable, setStatsAvailable] = useState(true);
 
   useEffect(() => {
     const wallet =
-      window.localStorage.getItem("hedera_wallet_address") || "";
+      window.localStorage.getItem("hedera_wallet_address")?.trim() || "";
 
     setWalletAddress(wallet);
 
@@ -27,6 +28,7 @@ export default function AdminPage() {
       loadDashboardStats(wallet);
     } else {
       setLoadingStats(false);
+      setStatsAvailable(false);
     }
   }, []);
 
@@ -45,6 +47,7 @@ export default function AdminPage() {
               cache: "no-store",
             }
           ),
+
           fetch(
             `/api/admin/achievements?walletAddress=${encodedWallet}`,
             {
@@ -54,28 +57,57 @@ export default function AdminPage() {
           ),
         ]);
 
-      const questsResult = await questsResponse.json();
+      const questsResult = await questsResponse.json().catch(() => null);
       const achievementsResult =
-        await achievementsResponse.json();
+        await achievementsResponse.json().catch(() => null);
+
+      const questsLoaded =
+        questsResponse.ok &&
+        questsResult?.success === true &&
+        Array.isArray(questsResult?.quests);
+
+      const achievementsLoaded =
+        achievementsResponse.ok &&
+        achievementsResult?.success === true &&
+        Array.isArray(achievementsResult?.achievements);
 
       setStats({
-        quests:
-          questsResult.success &&
-          Array.isArray(questsResult.quests)
-            ? questsResult.quests.length
-            : 0,
+        quests: questsLoaded
+          ? questsResult.quests.length
+          : null,
 
-        achievements:
-          achievementsResult.success &&
-          Array.isArray(achievementsResult.achievements)
-            ? achievementsResult.achievements.length
-            : 0,
+        achievements: achievementsLoaded
+          ? achievementsResult.achievements.length
+          : null,
       });
+
+      setStatsAvailable(
+        questsLoaded || achievementsLoaded
+      );
+
+      if (!questsLoaded) {
+        console.warn(
+          "Admin quest stats could not be loaded."
+        );
+      }
+
+      if (!achievementsLoaded) {
+        console.warn(
+          "Admin achievement stats could not be loaded."
+        );
+      }
     } catch (error) {
       console.error(
         "Failed to load admin dashboard stats:",
         error
       );
+
+      setStats({
+        quests: null,
+        achievements: null,
+      });
+
+      setStatsAvailable(false);
     } finally {
       setLoadingStats(false);
     }
@@ -186,7 +218,7 @@ export default function AdminPage() {
 
         {/* Stats */}
         <section className="mb-8 grid gap-4 sm:grid-cols-2">
-          {/* Quests Stat */}
+          {/* Quests */}
           <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 p-5 backdrop-blur-xl transition hover:border-cyan-400/20">
             <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-cyan-400/10 blur-2xl transition group-hover:bg-cyan-400/15" />
 
@@ -197,8 +229,19 @@ export default function AdminPage() {
                 </p>
 
                 <p className="mt-2 text-3xl font-bold text-white">
-                  {loadingStats ? "—" : stats.quests}
+                  {loadingStats
+                    ? "—"
+                    : stats.quests !== null
+                    ? stats.quests
+                    : "—"}
                 </p>
+
+                {!loadingStats &&
+                  stats.quests === null && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      Stats unavailable
+                    </p>
+                  )}
               </div>
 
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/10 text-2xl">
@@ -207,7 +250,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Achievements Stat */}
+          {/* Achievements */}
           <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 p-5 backdrop-blur-xl transition hover:border-purple-400/20">
             <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-purple-400/10 blur-2xl transition group-hover:bg-purple-400/15" />
 
@@ -218,8 +261,19 @@ export default function AdminPage() {
                 </p>
 
                 <p className="mt-2 text-3xl font-bold text-white">
-                  {loadingStats ? "—" : stats.achievements}
+                  {loadingStats
+                    ? "—"
+                    : stats.achievements !== null
+                    ? stats.achievements
+                    : "—"}
                 </p>
+
+                {!loadingStats &&
+                  stats.achievements === null && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      Stats unavailable
+                    </p>
+                  )}
               </div>
 
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-purple-400/10 bg-purple-400/10 text-2xl">
@@ -228,6 +282,21 @@ export default function AdminPage() {
             </div>
           </div>
         </section>
+
+        {/* Stats Status */}
+        {walletAddress &&
+          !loadingStats &&
+          !statsAvailable && (
+            <div className="mb-8 flex items-center gap-3 rounded-2xl border border-amber-400/10 bg-amber-400/5 px-4 py-3 text-sm text-amber-300/80">
+              <span className="text-base">ⓘ</span>
+
+              <span>
+                Dashboard statistics are temporarily
+                unavailable. Management tools remain
+                accessible.
+              </span>
+            </div>
+          )}
 
         {/* Management */}
         <section>
@@ -282,7 +351,7 @@ export default function AdminPage() {
               </div>
             </Link>
 
-            {/* Achievements Management */}
+            {/* Achievements */}
             <Link
               href="/admin/achievements"
               className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/90 p-6 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-purple-400/30 hover:bg-[#111c32]"
@@ -323,42 +392,47 @@ export default function AdminPage() {
             </Link>
 
             {/* Players */}
-            <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/70 p-6 opacity-75 backdrop-blur-xl">
-              <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-emerald-400/5 blur-3xl" />
+<Link
+  href="/admin/players"
+  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/90 p-6 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-emerald-400/30 hover:bg-[#111c32]"
+>
+  <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl transition duration-500 group-hover:bg-emerald-400/15" />
 
-              <div className="relative">
-                <div className="mb-6 flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/10 bg-emerald-400/10 text-2xl">
-                    👥
-                  </div>
+  <div className="relative">
+    <div className="mb-6 flex items-center justify-between">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/10 bg-emerald-400/10 text-2xl">
+        👥
+      </div>
 
-                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-500">
-                    Coming Soon
-                  </span>
-                </div>
+      <span className="rounded-full border border-emerald-400/10 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+        Active
+      </span>
+    </div>
 
-                <h3 className="text-xl font-semibold text-white">
-                  Players
-                </h3>
+    <h3 className="text-xl font-semibold text-white">
+      Players
+    </h3>
 
-                <p className="mt-2 text-sm leading-6 text-slate-400">
-                  View player activity, XP, levels,
-                  reputation and quest progress.
-                </p>
+    <p className="mt-2 text-sm leading-6 text-slate-400">
+      View player activity, XP, levels, reputation,
+      avatars and quest history.
+    </p>
 
-                <div className="mt-6 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-500">
-                    Player Management
-                  </span>
+    <div className="mt-6 flex items-center justify-between">
+      <span className="text-sm font-semibold text-emerald-300 transition group-hover:text-emerald-200">
+        Manage Players
+      </span>
 
-                  <span className="text-lg text-slate-600">
-                    →
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+      <span className="text-lg text-emerald-400 transition-transform duration-300 group-hover:translate-x-1">
+        →
+      </span>
+    </div>
+  </div>
+</Link>
+
+    </div>
+
+      </section>
 
         {/* Admin Access */}
         <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 backdrop-blur-xl">

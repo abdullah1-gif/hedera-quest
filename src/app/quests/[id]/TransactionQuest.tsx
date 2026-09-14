@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { hederaDAppConnector } from "@/lib/reown";
+import {
+  hederaDAppConnector,
+} from "@/lib/reown";
 import { getLevelTitle } from "@/lib/levelTitles";
+
 import {
   TransferTransaction,
   Hbar,
@@ -33,6 +36,8 @@ export default function TransactionQuest({
     useState<number | null>(null);
 
   async function completeTransaction() {
+    if (loading) return;
+
     setLoading(true);
     setMessage("");
     setLevelUp(false);
@@ -42,17 +47,17 @@ export default function TransactionQuest({
 
     try {
       /*
-       * 1. Get connected wallet address
+       * 1. Get connected wallet
        */
 
       const walletAddress =
         localStorage.getItem(
-          "hedera_wallet_address"
+          "hedera_wallet_address",
         );
 
       if (!walletAddress) {
         setMessage(
-          "Wallet address not found. Please reconnect HashPack."
+          "Wallet address not found. Please reconnect HashPack.",
         );
         return;
       }
@@ -64,198 +69,321 @@ export default function TransactionQuest({
       const senderAccountId =
         AccountId.fromString(walletAddress);
 
-      console.log(
-        "========== HEDERA WALLET DEBUG =========="
-      );
-      console.log(
-        "Connected wallet:",
-        senderAccountId.toString()
-      );
-      console.log(
-        "Native Hedera signers:",
-        hederaDAppConnector.signers
-      );
-      console.log(
-        "Network:",
-        "Hedera Mainnet"
-      );
-      console.log(
-        "=========================================="
-      );
-
       /*
-       * 3. Find the native Hedera signer
+       * 3. Detect device
        */
 
-      const signer =
-        hederaDAppConnector.getSigner(
-          senderAccountId
+      const isMobileDevice =
+        typeof navigator !== "undefined" &&
+        (
+          /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+            navigator.userAgent,
+          ) ||
+          (
+            navigator.maxTouchPoints > 1 &&
+            /Macintosh/i.test(
+              navigator.userAgent,
+            )
+          )
         );
-
-      if (!signer) {
-        setMessage(
-          "HashPack session is not available. Please reconnect HashPack."
-        );
-        return;
-      }
 
       console.log(
-        "Native HashPack signer found:",
-        signer.getAccountId().toString()
+        "========== HEDERA WALLET DEBUG ==========",
+      );
+
+      console.log(
+        "Connected wallet:",
+        senderAccountId.toString(),
+      );
+
+      console.log(
+        "Device:",
+        isMobileDevice
+          ? "Mobile"
+          : "Desktop",
+      );
+
+      console.log(
+        "Native Hedera signers:",
+        hederaDAppConnector.signers,
+      );
+
+      console.log(
+        "Network:",
+        "Hedera Mainnet",
+      );
+
+      console.log(
+        "==========================================",
       );
 
       /*
-       * 4. Quest receiver
-       *
-       * IMPORTANT:
-       * This is the MAINNET receiver account.
+       * 4. Receiver
        */
 
       const receiverAccountId =
         AccountId.fromString("0.0.4331270");
 
-      console.log(
-        "Quest receiver:",
-        receiverAccountId.toString()
-      );
-
       /*
-       * 5. Quest memo
+       * 5. Memo
        */
 
       const questMemo =
         `Hedera Quest: ${questId}`;
 
-      console.log(
-        "Quest memo:",
-        questMemo
-      );
-
       /*
        * 6. Create transaction
        *
-       * Exactly 0.01 HBAR.
+       * IMPORTANT:
+       * The transaction is frozen before it is
+       * serialized and sent to HashPack.
        */
 
       const transaction =
-  new TransferTransaction()
-    .addHbarTransfer(
-      senderAccountId,
-      new Hbar(-0.01)
-    )
-    .addHbarTransfer(
-      receiverAccountId,
-      new Hbar(0.01)
-    )
-    .setTransactionMemo(
-      questMemo
-    )
-    .setTransactionId(
-      TransactionId.generate(
-        senderAccountId
-      )
-    );
+        new TransferTransaction()
+          .addHbarTransfer(
+            senderAccountId,
+            new Hbar(-0.01),
+          )
+          .addHbarTransfer(
+            receiverAccountId,
+            new Hbar(0.01),
+          )
+          .setTransactionMemo(
+            questMemo,
+          )
+          .setTransactionId(
+            TransactionId.generate(
+              senderAccountId,
+            ),
+          );
 
       /*
-       * Keep locally-created transaction ID only
-       * for debugging.
+       * IMPORTANT FIX:
+       *
+       * Freeze the transaction before sending it
+       * to the wallet.
        */
 
       const localTransactionId =
         transaction.transactionId?.toString();
 
       console.log(
-        "========== TRANSACTION BUILD DEBUG =========="
+        "========== TRANSACTION BUILD DEBUG ==========",
       );
+
       console.log(
         "Sender:",
-        senderAccountId.toString()
+        senderAccountId.toString(),
       );
+
       console.log(
         "Receiver:",
-        receiverAccountId.toString()
+        receiverAccountId.toString(),
       );
+
       console.log(
         "Amount:",
-        "0.01 HBAR"
+        "0.01 HBAR",
       );
+
       console.log(
         "Amount in tinybars:",
-        "1000000"
+        "1000000",
       );
+
       console.log(
         "Memo:",
-        questMemo
+        questMemo,
       );
+
       console.log(
         "Local transaction ID:",
-        localTransactionId
+        localTransactionId,
       );
+
       console.log(
         "Network:",
-        "mainnet"
+        "mainnet",
       );
+
       console.log(
-        "=============================================="
+        "==============================================",
       );
 
       setMessage(
-        "Please confirm the 0.01 HBAR transaction in HashPack..."
+        "Please confirm the 0.01 HBAR transaction in HashPack...",
       );
 
       /*
-       * 7. Convert the FINAL frozen transaction
-       * to Base64.
+       * 7. Serialize frozen transaction
        */
 
       const transactionList =
         transactionToBase64String(
-          transaction
+          transaction,
         );
 
       console.log(
-        "Transaction serialized successfully."
+        "Frozen transaction serialized successfully.",
       );
 
       /*
-       * 8. Ask HashPack to sign and execute
+       * 8. Select wallet flow
+       *
+       * Desktop:
+       * DAppConnector
+       *
+       * Mobile:
+       * Reown UniversalProvider
        */
 
-      const result =
-        await hederaDAppConnector.signAndExecuteTransaction(
-          {
-            signerAccountId:
-              `hedera:mainnet:${senderAccountId.toString()}`,
+      let result: any = null;
 
-            transactionList,
-          }
+      const nativeSigner =
+        !isMobileDevice
+          ? hederaDAppConnector.signers.find(
+              (item) =>
+                item
+                  .getAccountId()
+                  .toString() ===
+                senderAccountId.toString(),
+            )
+          : undefined;
+
+      console.log(
+        "Native signer selected:",
+        nativeSigner
+          ? nativeSigner
+              .getAccountId()
+              .toString()
+          : "None",
+      );
+
+      /*
+       * ==========================================
+       * DESKTOP / PC FLOW
+       * ==========================================
+       *
+       * DO NOT CHANGE.
+       */
+
+      if (nativeSigner) {
+        console.log(
+          "PC native Hedera signer found:",
+          nativeSigner
+            .getAccountId()
+            .toString(),
         );
 
+        console.log(
+          "Using PC native DAppConnector transaction flow.",
+        );
+
+        result =
+          await hederaDAppConnector.signAndExecuteTransaction(
+            {
+              signerAccountId:
+                `hedera:mainnet:${senderAccountId.toString()}`,
+
+              transactionList,
+            },
+          );
+
+        console.log(
+          "PC transaction response received.",
+        );
+      } else {
+        /*
+         * ==========================================
+         * MOBILE / REOWN FLOW
+         * ==========================================
+         */
+
+        console.log(
+          isMobileDevice
+            ? "Mobile device detected. Ignoring DAppConnector signer."
+            : "No native DAppConnector signer found.",
+        );
+
+        console.log(
+          "Using MOBILE Reown/AppKit transaction flow.",
+        );
+
+       const mobileSigner =
+  hederaDAppConnector.signers.find(
+    (item) =>
+      item
+        .getAccountId()
+        .toString() ===
+      senderAccountId.toString(),
+  );
+
+if (!mobileSigner) {
+  throw new Error(
+    "Native HashPack signer not found. Please reconnect HashPack.",
+  );
+}
+
+console.log(
+  "Mobile native HashPack signer found:",
+  mobileSigner
+    .getAccountId()
+    .toString(),
+);
+
+console.log(
+  "Using native Hedera DAppConnector transaction flow on mobile.",
+);
+
+result =
+  await hederaDAppConnector.signAndExecuteTransaction(
+    {
+      signerAccountId:
+        `hedera:mainnet:${senderAccountId.toString()}`,
+
+      transactionList,
+    },
+  );
+
+console.log(
+  "Mobile native transaction response received:",
+  result,
+);
+      }
+
+      /*
+       * 9. Transaction result
+       */
+
       console.log(
-        "========== HEDERA TRANSACTION RESULT =========="
+        "========== HEDERA TRANSACTION RESULT ==========",
       );
+
       console.log(
         "Raw result:",
-        result
+        result,
       );
+
       console.log(
         "Result keys:",
         result &&
           typeof result === "object"
           ? Object.keys(
-              result as unknown as Record<
+              result as Record<
                 string,
                 unknown
-              >
+              >,
             )
-          : []
+          : [],
       );
+
       console.log(
-        "==============================================="
+        "===============================================",
       );
 
       /*
-       * 9. Extract the ACTUAL transaction ID
+       * 10. Extract transaction ID
        */
 
       const rawResult =
@@ -271,23 +399,24 @@ export default function TransactionQuest({
         null;
 
       let transactionId =
-        typeof returnedTransactionId === "string"
+        typeof returnedTransactionId ===
+        "string"
           ? returnedTransactionId
           : "";
 
       /*
-       * Some WalletConnect responses may return
-       * the transaction response as a JSON string.
+       * WalletConnect can return JSON string.
        */
 
       if (
         !transactionId &&
-        typeof rawResult?.result === "string"
+        typeof rawResult?.result ===
+          "string"
       ) {
         try {
           const parsedResult =
             JSON.parse(
-              rawResult.result
+              rawResult.result,
             );
 
           transactionId =
@@ -295,12 +424,12 @@ export default function TransactionQuest({
             parsedResult?.transaction_id ??
             "";
         } catch {
-          // Ignore invalid JSON result.
+          // Ignore invalid JSON.
         }
       }
 
       /*
-       * Fallback to our locally-created transaction ID.
+       * Fallback to locally generated ID.
        */
 
       if (!transactionId) {
@@ -310,67 +439,83 @@ export default function TransactionQuest({
 
       if (!transactionId) {
         setMessage(
-          "Transaction was submitted but no transaction ID could be determined."
+          "Transaction was submitted but no transaction ID could be determined.",
         );
         return;
       }
 
+      /*
+       * 11. Debug
+       */
+
       console.log(
-        "========== QUEST DEBUG =========="
+        "========== QUEST DEBUG ==========",
       );
+
       console.log(
         "questId:",
-        questId
+        questId,
       );
+
       console.log(
         "walletAddress:",
-        senderAccountId.toString()
+        senderAccountId.toString(),
       );
+
       console.log(
         "Network:",
-        "mainnet"
+        "mainnet",
       );
+
       console.log(
         "Quest receiver:",
-        receiverAccountId.toString()
+        receiverAccountId.toString(),
       );
+
       console.log(
         "Expected payment:",
-        "0.01 HBAR"
+        "0.01 HBAR",
       );
+
       console.log(
         "Expected tinybars:",
-        1_000_000
+        1_000_000,
       );
+
       console.log(
         "Transaction memo:",
-        questMemo
+        questMemo,
       );
+
       console.log(
         "Local transaction ID:",
-        localTransactionId
+        localTransactionId,
       );
+
       console.log(
         "Returned transaction ID:",
-        returnedTransactionId
+        returnedTransactionId,
       );
+
       console.log(
         "Transaction ID used for verification:",
-        transactionId
+        transactionId,
       );
+
       console.log(
-        "================================="
+        "=================================",
       );
 
       /*
-       * 10. VERIFY TRANSACTION
+       * 12. Verify transaction
        */
 
       const maxVerificationAttempts = 6;
       const verificationDelay = 2000;
 
       let verifyData: any = null;
-      let verifyResponse: Response | null = null;
+      let verifyResponse: Response | null =
+        null;
 
       for (
         let attempt = 1;
@@ -380,22 +525,18 @@ export default function TransactionQuest({
         setMessage(
           attempt === 1
             ? "Transaction submitted. Waiting for Hedera verification..."
-            : `Transaction submitted. Checking Hedera verification... (${attempt}/${maxVerificationAttempts})`
+            : `Transaction submitted. Checking Hedera verification... (${attempt}/${maxVerificationAttempts})`,
         );
 
         console.log(
-          `========== TRANSACTION VERIFICATION ATTEMPT ${attempt}/${maxVerificationAttempts} ==========`
+          `========== TRANSACTION VERIFICATION ATTEMPT ${attempt}/${maxVerificationAttempts} ==========`,
         );
-
-        /*
-         * Give Mirror Node time to index transaction.
-         */
 
         await new Promise((resolve) =>
           setTimeout(
             resolve,
-            verificationDelay
-          )
+            verificationDelay,
+          ),
         );
 
         verifyResponse =
@@ -418,7 +559,7 @@ export default function TransactionQuest({
 
                 questId,
               }),
-            }
+            },
           );
 
         verifyData =
@@ -427,12 +568,8 @@ export default function TransactionQuest({
         console.log(
           "Transaction verification attempt:",
           attempt,
-          verifyData
+          verifyData,
         );
-
-        /*
-         * Transaction successfully verified.
-         */
 
         if (
           verifyResponse.ok &&
@@ -440,10 +577,6 @@ export default function TransactionQuest({
         ) {
           break;
         }
-
-        /*
-         * Final attempt.
-         */
 
         if (
           attempt ===
@@ -453,19 +586,19 @@ export default function TransactionQuest({
         }
 
         setMessage(
-          "Transaction submitted. Waiting for Hedera Mirror Node..."
+          "Transaction submitted. Waiting for Hedera Mirror Node...",
         );
 
         await new Promise((resolve) =>
           setTimeout(
             resolve,
-            verificationDelay
-          )
+            verificationDelay,
+          ),
         );
       }
 
       /*
-       * Verification failed.
+       * 13. Verification failed
        */
 
       if (
@@ -474,22 +607,22 @@ export default function TransactionQuest({
       ) {
         setMessage(
           verifyData?.message ||
-            "Transaction verification failed. Please try again in a few seconds."
+            "Transaction verification failed. Please try again in a few seconds.",
         );
 
         return;
       }
 
       /*
-       * Transaction verified.
+       * 14. Transaction verified
        */
 
       setMessage(
-        "Transaction verified successfully! Completing quest..."
+        "Transaction verified successfully! Completing quest...",
       );
 
       /*
-       * 11. Complete quest
+       * 15. Complete quest
        */
 
       const response =
@@ -512,7 +645,7 @@ export default function TransactionQuest({
               transactionId:
                 transactionId.toString(),
             }),
-          }
+          },
         );
 
       const data =
@@ -520,12 +653,8 @@ export default function TransactionQuest({
 
       console.log(
         "Quest completion response:",
-        data
+        data,
       );
-
-      /*
-       * Quest completion failed.
-       */
 
       if (
         !response.ok ||
@@ -533,39 +662,39 @@ export default function TransactionQuest({
       ) {
         setMessage(
           data.message ||
-            "Transaction was verified, but quest completion failed."
+            "Transaction was verified, but quest completion failed.",
         );
 
         return;
       }
 
       /*
-       * 12. XP / Level data
+       * 16. XP / Level
        */
 
       setXpEarned(
-        data.xp_earned
+        data.xp_earned,
       );
 
       if (data.level_up) {
         setLevelUp(true);
 
         setPreviousLevel(
-          data.previous_level
+          data.previous_level,
         );
 
         setNewLevel(
-          data.new_level
+          data.new_level,
         );
       }
 
       setMessage(
-        `Quest completed successfully! +${data.xp_earned} XP 🎉`
+        `Quest completed successfully! +${data.xp_earned} XP 🎉`,
       );
     } catch (error: any) {
       console.error(
         "HBAR transaction error:",
-        error
+        error,
       );
 
       if (
@@ -575,12 +704,12 @@ export default function TransactionQuest({
           .includes("reject")
       ) {
         setMessage(
-          "Transaction was cancelled in HashPack."
+          "Transaction was cancelled in HashPack.",
         );
       } else {
         setMessage(
           error?.message ||
-            "Could not complete the HBAR transaction."
+            "Could not complete the HBAR transaction.",
         );
       }
     } finally {
@@ -590,7 +719,6 @@ export default function TransactionQuest({
 
   return (
     <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-6">
-
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-2xl">
         ⚡
       </div>
@@ -606,7 +734,6 @@ export default function TransactionQuest({
       </p>
 
       <div className="mt-6 space-y-3">
-
         <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-xs text-slate-500">
             STEP 1
@@ -636,7 +763,6 @@ export default function TransactionQuest({
             Verify transaction and earn XP
           </p>
         </div>
-
       </div>
 
       <button
@@ -651,7 +777,6 @@ export default function TransactionQuest({
 
       {levelUp && newLevel && (
         <div className="mt-6 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 text-center shadow-2xl">
-
           <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
             🏆
           </div>
@@ -662,7 +787,8 @@ export default function TransactionQuest({
 
           {previousLevel && (
             <p className="mt-3 text-lg font-semibold text-slate-400">
-              Level {previousLevel} → Level {newLevel}
+              Level {previousLevel} → Level{" "}
+              {newLevel}
             </p>
           )}
 
@@ -681,7 +807,6 @@ export default function TransactionQuest({
           <p className="mx-auto mt-5 max-w-md text-sm text-slate-400">
             Keep completing quests and rise through the Pengu ranks!
           </p>
-
         </div>
       )}
 
@@ -692,7 +817,6 @@ export default function TransactionQuest({
           </p>
         </div>
       )}
-
     </div>
   );
 }

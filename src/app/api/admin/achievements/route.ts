@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { isAdminWallet } from "@/lib/admin";
 
 type AchievementBody = {
   walletAddress?: string;
@@ -30,6 +29,28 @@ const allowedRequirementTypes = [
   "category_exploration",
 ];
 
+function normalizeWallet(value: unknown): string {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  return value.trim().toLowerCase();
+}
+
+function isAdminWalletAddress(walletAddress: string): boolean {
+  const configuredAdminWallet = normalizeWallet(
+    process.env.ADMIN_WALLET_ADDRESS
+  );
+
+  const incomingWallet = normalizeWallet(walletAddress);
+
+  if (!configuredAdminWallet || !incomingWallet) {
+    return false;
+  }
+
+  return incomingWallet === configuredAdminWallet;
+}
+
 function getWalletAddress(body: AchievementBody) {
   return typeof body.walletAddress === "string"
     ? body.walletAddress.trim()
@@ -57,10 +78,16 @@ function getNumber(value: unknown) {
 }
 
 function unauthorizedResponse() {
+  const configured =
+    typeof process.env.ADMIN_WALLET_ADDRESS === "string" &&
+    process.env.ADMIN_WALLET_ADDRESS.trim() !== "";
+
   return NextResponse.json(
     {
       success: false,
-      message: "Unauthorized admin access.",
+      message: configured
+        ? "Unauthorized admin access."
+        : "Admin wallet is not configured on the server.",
     },
     { status: 403 }
   );
@@ -78,7 +105,7 @@ export async function GET(request: NextRequest) {
     const walletAddress =
       request.nextUrl.searchParams.get("walletAddress")?.trim() || "";
 
-    if (!walletAddress || !isAdminWallet(walletAddress)) {
+    if (!walletAddress || !isAdminWalletAddress(walletAddress)) {
       return unauthorizedResponse();
     }
 
@@ -143,7 +170,7 @@ export async function POST(request: NextRequest) {
 
     const walletAddress = getWalletAddress(body);
 
-    if (!walletAddress || !isAdminWallet(walletAddress)) {
+    if (!walletAddress || !isAdminWalletAddress(walletAddress)) {
       return unauthorizedResponse();
     }
 
@@ -263,7 +290,7 @@ export async function PATCH(request: NextRequest) {
 
     const walletAddress = getWalletAddress(body);
 
-    if (!walletAddress || !isAdminWallet(walletAddress)) {
+    if (!walletAddress || !isAdminWalletAddress(walletAddress)) {
       return unauthorizedResponse();
     }
 
@@ -409,7 +436,7 @@ export async function DELETE(request: NextRequest) {
 
     const walletAddress = getWalletAddress(body);
 
-    if (!walletAddress || !isAdminWallet(walletAddress)) {
+    if (!walletAddress || !isAdminWalletAddress(walletAddress)) {
       return unauthorizedResponse();
     }
 
@@ -425,7 +452,6 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Remove user achievement records first.
     const { error: userAchievementDeleteError } = await supabaseAdmin
       .from("user_achievements")
       .delete()
