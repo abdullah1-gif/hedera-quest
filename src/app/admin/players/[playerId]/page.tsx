@@ -146,53 +146,37 @@ export default function PlayerDetailsPage() {
   const params = useParams();
 
   const playerId =
-    typeof params.playerId === "string"
-      ? params.playerId
-      : "";
+    typeof params.playerId === "string" ? params.playerId : "";
 
   const [walletAddress, setWalletAddress] = useState("");
 
-  const [player, setPlayer] =
-    useState<Player | null>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
-  const [xpAmount, setXpAmount] =
-    useState("");
+  const [xpAmount, setXpAmount] = useState("");
 
-  const [reputationAmount, setReputationAmount] =
-    useState("");
+  const [reputationAmount, setReputationAmount] = useState("");
 
-  const [actionLoading, setActionLoading] =
-    useState("");
+  const [actionLoading, setActionLoading] = useState("");
 
-  const [actionMessage, setActionMessage] =
-    useState("");
+  const [actionMessage, setActionMessage] = useState("");
 
-  const [actionError, setActionError] =
-    useState("");
+  const [actionError, setActionError] = useState("");
 
-  const [questHistory, setQuestHistory] =
-    useState<QuestHistoryItem[]>([]);
+  const [questHistory, setQuestHistory] = useState<QuestHistoryItem[]>([]);
 
-  const [questHistoryLoading, setQuestHistoryLoading] =
-    useState(false);
+  const [questHistoryLoading, setQuestHistoryLoading] = useState(false);
 
-  const [questHistoryError, setQuestHistoryError] =
-    useState("");
+  const [questHistoryError, setQuestHistoryError] = useState("");
 
-  const [questHistoryTotal, setQuestHistoryTotal] =
-    useState(0);
+  const [questHistoryTotal, setQuestHistoryTotal] = useState(0);
 
   useEffect(() => {
     const wallet =
-      localStorage.getItem(
-        "hedera_wallet_address"
-      )?.trim() || "";
+      localStorage.getItem("hedera_wallet_address")?.trim() || "";
 
     setWalletAddress(wallet);
   }, []);
@@ -210,9 +194,7 @@ export default function PlayerDetailsPage() {
         const response = await fetch(
           `/api/admin/players/${encodeURIComponent(
             playerId
-          )}?walletAddress=${encodeURIComponent(
-            walletAddress
-          )}`,
+          )}?walletAddress=${encodeURIComponent(walletAddress)}`,
           {
             method: "GET",
             cache: "no-store",
@@ -224,24 +206,19 @@ export default function PlayerDetailsPage() {
 
         if (!response.ok) {
           throw new Error(
-            data.message ||
-              "Failed to load player."
+            data.message || "Failed to load player."
           );
         }
 
         if (!data.success || !data.player) {
           throw new Error(
-            data.message ||
-              "Player not found."
+            data.message || "Player not found."
           );
         }
 
         setPlayer(data.player);
       } catch (err) {
-        console.error(
-          "Player details error:",
-          err
-        );
+        console.error("Player details error:", err);
 
         setError(
           err instanceof Error
@@ -269,9 +246,7 @@ export default function PlayerDetailsPage() {
         const response = await fetch(
           `/api/admin/players/${encodeURIComponent(
             playerId
-          )}/quests?walletAddress=${encodeURIComponent(
-            walletAddress
-          )}`,
+          )}/quests?walletAddress=${encodeURIComponent(walletAddress)}`,
           {
             method: "GET",
             cache: "no-store",
@@ -279,38 +254,27 @@ export default function PlayerDetailsPage() {
         );
 
         const data: QuestHistoryApiResponse =
-          await response
-            .json()
-            .catch(() => ({}));
+          await response.json().catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
-            data.message ||
-              "Failed to load quest history."
+            data.message || "Failed to load quest history."
           );
         }
 
         if (!data.success) {
           throw new Error(
-            data.message ||
-              "Failed to load quest history."
+            data.message || "Failed to load quest history."
           );
         }
 
         setQuestHistory(
-          Array.isArray(data.quests)
-            ? data.quests
-            : []
+          Array.isArray(data.quests) ? data.quests : []
         );
 
-        setQuestHistoryTotal(
-          Number(data.total || 0)
-        );
+        setQuestHistoryTotal(Number(data.total || 0));
       } catch (err) {
-        console.error(
-          "Quest history error:",
-          err
-        );
+        console.error("Quest history error:", err);
 
         setQuestHistoryError(
           err instanceof Error
@@ -326,48 +290,37 @@ export default function PlayerDetailsPage() {
   }, [walletAddress, playerId]);
 
   async function handlePlayerAction(
-    action:
-      | "update_xp"
-      | "update_reputation",
+    action: "update_xp" | "update_reputation",
     amountValue: string,
     clearInput: () => void
   ) {
     const amount = Number(amountValue);
 
     if (!Number.isFinite(amount)) {
-      setActionError(
-        "Please enter a valid amount."
-      );
+      setActionError("Please enter a valid amount.");
       setActionMessage("");
       return;
     }
 
     if (!Number.isInteger(amount)) {
-      setActionError(
-        "Amount must be a whole number."
-      );
+      setActionError("Amount must be a whole number.");
       setActionMessage("");
       return;
     }
 
     if (amount === 0) {
-      setActionError(
-        "Amount cannot be zero."
-      );
+      setActionError("Amount cannot be zero.");
       setActionMessage("");
       return;
     }
 
     if (!walletAddress || !playerId) {
-      setActionError(
-        "Admin wallet or player ID is missing."
-      );
+      setActionError("Admin wallet or player ID is missing.");
       setActionMessage("");
       return;
     }
 
-    const actionKey =
-      `${action}-${amount}`;
+    const actionKey = `${action}-${amount}`;
 
     setActionLoading(actionKey);
     setActionError("");
@@ -375,14 +328,11 @@ export default function PlayerDetailsPage() {
 
     try {
       const response = await fetch(
-        `/api/admin/players/${encodeURIComponent(
-          playerId
-        )}`,
+        `/api/admin/players/${encodeURIComponent(playerId)}`,
         {
           method: "PATCH",
           headers: {
-            "Content-Type":
-              "application/json",
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
             walletAddress,
@@ -393,21 +343,17 @@ export default function PlayerDetailsPage() {
       );
 
       const data: ApiResponse =
-        await response
-          .json()
-          .catch(() => ({}));
+        await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          data.message ||
-            "Failed to update player."
+          data.message || "Failed to update player."
         );
       }
 
       if (!data.success || !data.player) {
         throw new Error(
-          data.message ||
-            "Player update failed."
+          data.message || "Player update failed."
         );
       }
 
@@ -415,14 +361,10 @@ export default function PlayerDetailsPage() {
       clearInput();
 
       setActionMessage(
-        data.message ||
-          "Player updated successfully."
+        data.message || "Player updated successfully."
       );
     } catch (err) {
-      console.error(
-        "Player action error:",
-        err
-      );
+      console.error("Player action error:", err);
 
       setActionError(
         err instanceof Error
@@ -442,9 +384,7 @@ export default function PlayerDetailsPage() {
     );
   }
 
-  function handleQuickReputation(
-    amount: number
-  ) {
+  function handleQuickReputation(amount: number) {
     handlePlayerAction(
       "update_reputation",
       String(amount),
@@ -455,18 +395,23 @@ export default function PlayerDetailsPage() {
   if (loading) {
     return (
       <main style={pageStyle}>
+        <BackgroundAtmosphere />
+
         <div style={containerStyle}>
           <div style={loadingStyle}>
-            <div
-              style={{
-                fontSize: "34px",
-                marginBottom: "12px",
-              }}
-            >
-              ⏳
+            <div style={loadingOrb}>
+              <div style={loadingDot} />
             </div>
 
-            Loading player...
+            <div
+              style={{
+                color: "#94a3b8",
+                fontSize: "14px",
+                fontWeight: 700,
+              }}
+            >
+              Loading player...
+            </div>
           </div>
         </div>
       </main>
@@ -476,6 +421,8 @@ export default function PlayerDetailsPage() {
   if (error || !player) {
     return (
       <main style={pageStyle}>
+        <BackgroundAtmosphere />
+
         <div style={containerStyle}>
           <Link
             href="/admin/players"
@@ -487,15 +434,25 @@ export default function PlayerDetailsPage() {
           <div
             style={{
               marginTop: "24px",
-              padding: "24px",
+              padding: "22px",
               borderRadius: "16px",
-              border:
-                "1px solid rgba(239,68,68,0.25)",
+              border: "1px solid rgba(239,68,68,0.22)",
               background:
-                "rgba(239,68,68,0.08)",
+                "linear-gradient(135deg, rgba(239,68,68,0.09), rgba(127,29,29,0.04))",
               color: "#fca5a5",
+              fontSize: "14px",
             }}
           >
+            <div
+              style={{
+                color: "#fecaca",
+                fontWeight: 900,
+                marginBottom: "5px",
+              }}
+            >
+              Unable to load player
+            </div>
+
             {error || "Player not found."}
           </div>
         </div>
@@ -505,6 +462,8 @@ export default function PlayerDetailsPage() {
 
   return (
     <main style={pageStyle}>
+      <BackgroundAtmosphere />
+
       <div style={containerStyle}>
         {/* Top Navigation */}
         <div
@@ -526,10 +485,29 @@ export default function PlayerDetailsPage() {
 
           <div
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 12px",
+              borderRadius: "999px",
+              background: "rgba(10,12,17,0.72)",
+              border: "1px solid rgba(255,255,255,0.07)",
               color: "#64748b",
-              fontSize: "13px",
+              fontSize: "11px",
+              fontWeight: 800,
+              letterSpacing: "0.7px",
+              textTransform: "uppercase",
             }}
           >
+            <span
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                background: "#22c55e",
+                boxShadow: "0 0 10px rgba(34,197,94,0.65)",
+              }}
+            />
             Player Details
           </div>
         </div>
@@ -540,27 +518,43 @@ export default function PlayerDetailsPage() {
             position: "relative",
             overflow: "hidden",
             padding: "32px",
-            borderRadius: "20px",
+            borderRadius: "24px",
             background:
-              "linear-gradient(135deg, rgba(15,23,42,0.96), rgba(15,23,42,0.72))",
-            border:
-              "1px solid rgba(63,167,255,0.16)",
+              "linear-gradient(135deg, rgba(13,16,24,0.94), rgba(8,10,15,0.82))",
+            border: "1px solid rgba(96,165,250,0.13)",
             boxShadow:
-              "0 25px 70px rgba(0,0,0,0.28)",
-            marginBottom: "20px",
+              "0 30px 90px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.025)",
+            marginBottom: "18px",
+            backdropFilter: "blur(24px)",
           }}
         >
           <div
             style={{
               position: "absolute",
-              width: "260px",
-              height: "260px",
+              width: "360px",
+              height: "360px",
               borderRadius: "50%",
               background:
-                "rgba(30,136,255,0.09)",
-              filter: "blur(70px)",
-              top: "-130px",
-              right: "-70px",
+                "radial-gradient(circle, rgba(37,99,235,0.15), transparent 68%)",
+              filter: "blur(25px)",
+              top: "-180px",
+              right: "-90px",
+              pointerEvents: "none",
+            }}
+          />
+
+          <div
+            style={{
+              position: "absolute",
+              width: "250px",
+              height: "250px",
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle, rgba(124,58,237,0.08), transparent 68%)",
+              filter: "blur(30px)",
+              bottom: "-160px",
+              left: "20%",
+              pointerEvents: "none",
             }}
           />
 
@@ -576,50 +570,47 @@ export default function PlayerDetailsPage() {
             {player.avatar_url ? (
               <img
                 src={player.avatar_url}
-                alt={
-                  player.username ||
-                  "Player avatar"
-                }
+                alt={player.username || "Player avatar"}
                 style={{
-                  width: "100px",
-                  height: "100px",
+                  width: "104px",
+                  height: "104px",
                   borderRadius: "50%",
                   objectFit: "cover",
-                  border:
-                    "3px solid rgba(63,167,255,0.4)",
+                  border: "3px solid rgba(96,165,250,0.42)",
                   boxShadow:
-                    "0 10px 30px rgba(0,0,0,0.25)",
+                    "0 0 0 7px rgba(37,99,235,0.05), 0 18px 45px rgba(0,0,0,0.35)",
                 }}
               />
             ) : (
               <div
                 style={{
-                  width: "100px",
-                  height: "100px",
+                  width: "104px",
+                  height: "104px",
                   borderRadius: "50%",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: "48px",
                   background:
-                    "linear-gradient(135deg, rgba(30,136,255,0.2), rgba(63,167,255,0.05))",
-                  border:
-                    "3px solid rgba(63,167,255,0.25)",
+                    "linear-gradient(135deg, rgba(37,99,235,0.17), rgba(6,182,212,0.05))",
+                  border: "3px solid rgba(96,165,250,0.25)",
+                  boxShadow:
+                    "0 0 0 7px rgba(37,99,235,0.035), 0 18px 45px rgba(0,0,0,0.3)",
                 }}
               >
                 🐧
               </div>
             )}
 
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div
                 style={{
-                  color: "#3fa7ff",
-                  fontSize: "12px",
-                  fontWeight: 800,
-                  letterSpacing: "1.5px",
+                  color: "#60b5ff",
+                  fontSize: "11px",
+                  fontWeight: 900,
+                  letterSpacing: "2px",
                   textTransform: "uppercase",
-                  marginBottom: "7px",
+                  marginBottom: "8px",
                 }}
               >
                 Hedera Quest Player
@@ -628,22 +619,28 @@ export default function PlayerDetailsPage() {
               <h1
                 style={{
                   margin: 0,
-                  fontSize: "34px",
+                  fontSize: "clamp(30px, 5vw, 42px)",
+                  lineHeight: 1,
                   fontWeight: 900,
-                  letterSpacing: "-0.8px",
+                  letterSpacing: "-1.5px",
+                  background:
+                    "linear-gradient(90deg, #f8fafc, #dbeafe 45%, #67c7ff)",
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  color: "transparent",
                 }}
               >
-                {player.username ||
-                  "Anonymous Player"}
+                {player.username || "Anonymous Player"}
               </h1>
 
               <div
                 style={{
-                  marginTop: "8px",
-                  color: "#94a3b8",
+                  marginTop: "11px",
+                  color: "#64748b",
                   fontFamily: "monospace",
-                  fontSize: "13px",
+                  fontSize: "12px",
                   wordBreak: "break-all",
+                  maxWidth: "760px",
                 }}
               >
                 {player.wallet_address}
@@ -658,24 +655,22 @@ export default function PlayerDetailsPage() {
             display: "grid",
             gridTemplateColumns:
               "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "16px",
-            marginBottom: "20px",
+            gap: "12px",
+            marginBottom: "18px",
           }}
         >
           <StatCard
             icon="⚡"
             label="Total XP"
-            value={Number(
-              player.xp || 0
-            ).toLocaleString()}
+            value={Number(player.xp || 0).toLocaleString()}
+            accent="blue"
           />
 
           <StatCard
             icon="🏆"
             label="Current Level"
-            value={`Level ${
-              player.level || 1
-            }`}
+            value={`Level ${player.level || 1}`}
+            accent="purple"
           />
 
           <StatCard
@@ -684,38 +679,36 @@ export default function PlayerDetailsPage() {
             value={Number(
               player.reputation || 0
             ).toLocaleString()}
+            accent="gold"
           />
 
           <StatCard
             icon="📅"
             label="Joined"
-            value={formatDate(
-              player.created_at
-            )}
+            value={formatDate(player.created_at)}
+            accent="cyan"
           />
         </div>
 
-        {/* Information */}
+        {/* Account / Progress */}
         <div
           style={{
             display: "grid",
             gridTemplateColumns:
               "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "20px",
+            gap: "18px",
           }}
         >
           {/* Account Information */}
           <section style={cardStyle}>
-            <h2 style={sectionTitle}>
-              Account Information
-            </h2>
+            <SectionHeader
+              eyebrow="Identity"
+              title="Account Information"
+            />
 
             <InfoRow
               label="Username"
-              value={
-                player.username ||
-                "Anonymous Player"
-              }
+              value={player.username || "Anonymous Player"}
             />
 
             <InfoRow
@@ -732,17 +725,17 @@ export default function PlayerDetailsPage() {
 
             <InfoRow
               label="Joined"
-              value={formatDateTime(
-                player.created_at
-              )}
+              value={formatDateTime(player.created_at)}
+              last
             />
           </section>
 
           {/* Progress */}
           <section style={cardStyle}>
-            <h2 style={sectionTitle}>
-              Player Progress
-            </h2>
+            <SectionHeader
+              eyebrow="Progress"
+              title="Player Progress"
+            />
 
             <InfoRow
               label="XP"
@@ -753,9 +746,7 @@ export default function PlayerDetailsPage() {
 
             <InfoRow
               label="Level"
-              value={`Level ${
-                player.level || 1
-              }`}
+              value={`Level ${player.level || 1}`}
             />
 
             <InfoRow
@@ -763,25 +754,25 @@ export default function PlayerDetailsPage() {
               value={Number(
                 player.reputation || 0
               ).toLocaleString()}
+              last
             />
 
             <div
               style={{
-                marginTop: "18px",
+                marginTop: "17px",
                 padding: "14px",
-                borderRadius: "12px",
+                borderRadius: "13px",
                 background:
-                  "rgba(30,136,255,0.07)",
+                  "linear-gradient(135deg, rgba(37,99,235,0.08), rgba(6,182,212,0.035))",
                 border:
-                  "1px solid rgba(30,136,255,0.12)",
-                color: "#94a3b8",
-                fontSize: "13px",
-                lineHeight: 1.6,
+                  "1px solid rgba(96,165,250,0.1)",
+                color: "#64748b",
+                fontSize: "12px",
+                lineHeight: 1.65,
               }}
             >
-              Player progress can now be
-              managed by the admin using the
-              Player Actions below.
+              Player progression is controlled through the admin actions
+              below. XP updates automatically recalculate the player level.
             </div>
           </section>
         </div>
@@ -790,7 +781,7 @@ export default function PlayerDetailsPage() {
         <section
           style={{
             ...cardStyle,
-            marginTop: "20px",
+            marginTop: "18px",
           }}
         >
           <div
@@ -803,39 +794,23 @@ export default function PlayerDetailsPage() {
               marginBottom: "20px",
             }}
           >
-            <div>
-              <h2
-                style={{
-                  ...sectionTitle,
-                  marginBottom: "5px",
-                }}
-              >
-                Player Actions
-              </h2>
-
-              <div
-                style={{
-                  color: "#64748b",
-                  fontSize: "13px",
-                }}
-              >
-                Manage player XP and reputation
-              </div>
-            </div>
+            <SectionHeader
+              eyebrow="Controls"
+              title="Player Actions"
+              description="Manage player XP and reputation."
+            />
 
             <div
               style={{
                 padding: "7px 11px",
                 borderRadius: "999px",
-                background:
-                  "rgba(34,197,94,0.08)",
-                border:
-                  "1px solid rgba(34,197,94,0.16)",
+                background: "rgba(34,197,94,0.07)",
+                border: "1px solid rgba(34,197,94,0.15)",
                 color: "#86efac",
-                fontSize: "11px",
-                fontWeight: 800,
+                fontSize: "10px",
+                fontWeight: 900,
                 textTransform: "uppercase",
-                letterSpacing: "0.6px",
+                letterSpacing: "0.8px",
               }}
             >
               Admin Only
@@ -850,9 +825,9 @@ export default function PlayerDetailsPage() {
                 padding: "13px 15px",
                 borderRadius: "12px",
                 background:
-                  "rgba(34,197,94,0.08)",
+                  "linear-gradient(135deg, rgba(34,197,94,0.09), rgba(34,197,94,0.035))",
                 border:
-                  "1px solid rgba(34,197,94,0.18)",
+                  "1px solid rgba(34,197,94,0.16)",
                 color: "#86efac",
                 fontSize: "13px",
                 lineHeight: 1.5,
@@ -869,9 +844,9 @@ export default function PlayerDetailsPage() {
                 padding: "13px 15px",
                 borderRadius: "12px",
                 background:
-                  "rgba(239,68,68,0.08)",
+                  "linear-gradient(135deg, rgba(239,68,68,0.09), rgba(127,29,29,0.035))",
                 border:
-                  "1px solid rgba(239,68,68,0.18)",
+                  "1px solid rgba(239,68,68,0.16)",
                 color: "#fca5a5",
                 fontSize: "13px",
                 lineHeight: 1.5,
@@ -886,7 +861,7 @@ export default function PlayerDetailsPage() {
               display: "grid",
               gridTemplateColumns:
                 "repeat(auto-fit, minmax(320px, 1fr))",
-              gap: "18px",
+              gap: "14px",
             }}
           >
             {/* XP Management */}
@@ -896,65 +871,55 @@ export default function PlayerDetailsPage() {
               description={`Current XP: ${Number(
                 player.xp || 0
               ).toLocaleString()}`}
+              accent="blue"
             >
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
                   flexWrap: "wrap",
-                  marginBottom: "12px",
+                  marginBottom: "10px",
                 }}
               >
-                {[100, 250, 500].map(
-                  (amount) => (
-                    <button
-                      key={`xp-add-${amount}`}
-                      type="button"
-                      onClick={() =>
-                        handleQuickXp(amount)
-                      }
-                      disabled={
-                        actionLoading !== ""
-                      }
-                      style={smallAddButtonStyle}
-                    >
-                      +{amount} XP
-                    </button>
-                  )
-                )}
+                {[100, 250, 500].map((amount) => (
+                  <button
+                    key={`xp-add-${amount}`}
+                    type="button"
+                    onClick={() => handleQuickXp(amount)}
+                    disabled={actionLoading !== ""}
+                    style={smallAddButtonStyle}
+                  >
+                    +{amount} XP
+                  </button>
+                ))}
               </div>
 
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
                   flexWrap: "wrap",
                   marginBottom: "14px",
                 }}
               >
-                {[100, 250, 500].map(
-                  (amount) => (
-                    <button
-                      key={`xp-remove-${amount}`}
-                      type="button"
-                      onClick={() =>
-                        handleQuickXp(-amount)
-                      }
-                      disabled={
-                        actionLoading !== ""
-                      }
-                      style={smallRemoveButtonStyle}
-                    >
-                      −{amount} XP
-                    </button>
-                  )
-                )}
+                {[100, 250, 500].map((amount) => (
+                  <button
+                    key={`xp-remove-${amount}`}
+                    type="button"
+                    onClick={() => handleQuickXp(-amount)}
+                    disabled={actionLoading !== ""}
+                    style={smallRemoveButtonStyle}
+                  >
+                    −{amount} XP
+                  </button>
+                ))}
               </div>
 
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
+                  flexWrap: "wrap",
                 }}
               >
                 <input
@@ -963,9 +928,7 @@ export default function PlayerDetailsPage() {
                   step="1"
                   value={xpAmount}
                   onChange={(event) =>
-                    setXpAmount(
-                      event.target.value
-                    )
+                    setXpAmount(event.target.value)
                   }
                   placeholder="Custom XP amount"
                   style={inputStyle}
@@ -980,22 +943,16 @@ export default function PlayerDetailsPage() {
                       () => setXpAmount("")
                     )
                   }
-                  disabled={
-                    actionLoading !== "" ||
-                    !xpAmount
-                  }
+                  disabled={actionLoading !== "" || !xpAmount}
                   style={{
                     ...primaryButtonStyle,
                     opacity:
-                      actionLoading !== "" ||
-                      !xpAmount
+                      actionLoading !== "" || !xpAmount
                         ? 0.5
                         : 1,
                   }}
                 >
-                  {actionLoading.startsWith(
-                    "update_xp-"
-                  )
+                  {actionLoading.startsWith("update_xp-")
                     ? "..."
                     : "Add"}
                 </button>
@@ -1009,15 +966,11 @@ export default function PlayerDetailsPage() {
                       () => setXpAmount("")
                     )
                   }
-                  disabled={
-                    actionLoading !== "" ||
-                    !xpAmount
-                  }
+                  disabled={actionLoading !== "" || !xpAmount}
                   style={{
                     ...dangerButtonStyle,
                     opacity:
-                      actionLoading !== "" ||
-                      !xpAmount
+                      actionLoading !== "" || !xpAmount
                         ? 0.5
                         : 1,
                   }}
@@ -1034,69 +987,59 @@ export default function PlayerDetailsPage() {
               description={`Current reputation: ${Number(
                 player.reputation || 0
               ).toLocaleString()}`}
+              accent="gold"
             >
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
                   flexWrap: "wrap",
-                  marginBottom: "12px",
+                  marginBottom: "10px",
                 }}
               >
-                {[1, 5, 10].map(
-                  (amount) => (
-                    <button
-                      key={`rep-add-${amount}`}
-                      type="button"
-                      onClick={() =>
-                        handleQuickReputation(
-                          amount
-                        )
-                      }
-                      disabled={
-                        actionLoading !== ""
-                      }
-                      style={smallAddButtonStyle}
-                    >
-                      +{amount}
-                    </button>
-                  )
-                )}
+                {[1, 5, 10].map((amount) => (
+                  <button
+                    key={`rep-add-${amount}`}
+                    type="button"
+                    onClick={() =>
+                      handleQuickReputation(amount)
+                    }
+                    disabled={actionLoading !== ""}
+                    style={smallAddButtonStyle}
+                  >
+                    +{amount}
+                  </button>
+                ))}
               </div>
 
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
                   flexWrap: "wrap",
                   marginBottom: "14px",
                 }}
               >
-                {[1, 5, 10].map(
-                  (amount) => (
-                    <button
-                      key={`rep-remove-${amount}`}
-                      type="button"
-                      onClick={() =>
-                        handleQuickReputation(
-                          -amount
-                        )
-                      }
-                      disabled={
-                        actionLoading !== ""
-                      }
-                      style={smallRemoveButtonStyle}
-                    >
-                      −{amount}
-                    </button>
-                  )
-                )}
+                {[1, 5, 10].map((amount) => (
+                  <button
+                    key={`rep-remove-${amount}`}
+                    type="button"
+                    onClick={() =>
+                      handleQuickReputation(-amount)
+                    }
+                    disabled={actionLoading !== ""}
+                    style={smallRemoveButtonStyle}
+                  >
+                    −{amount}
+                  </button>
+                ))}
               </div>
 
               <div
                 style={{
                   display: "flex",
-                  gap: "10px",
+                  gap: "8px",
+                  flexWrap: "wrap",
                 }}
               >
                 <input
@@ -1105,9 +1048,7 @@ export default function PlayerDetailsPage() {
                   step="1"
                   value={reputationAmount}
                   onChange={(event) =>
-                    setReputationAmount(
-                      event.target.value
-                    )
+                    setReputationAmount(event.target.value)
                   }
                   placeholder="Custom reputation"
                   style={inputStyle}
@@ -1119,13 +1060,11 @@ export default function PlayerDetailsPage() {
                     handlePlayerAction(
                       "update_reputation",
                       reputationAmount,
-                      () =>
-                        setReputationAmount("")
+                      () => setReputationAmount("")
                     )
                   }
                   disabled={
-                    actionLoading !== "" ||
-                    !reputationAmount
+                    actionLoading !== "" || !reputationAmount
                   }
                   style={{
                     ...primaryButtonStyle,
@@ -1149,13 +1088,11 @@ export default function PlayerDetailsPage() {
                     handlePlayerAction(
                       "update_reputation",
                       `-${reputationAmount}`,
-                      () =>
-                        setReputationAmount("")
+                      () => setReputationAmount("")
                     )
                   }
                   disabled={
-                    actionLoading !== "" ||
-                    !reputationAmount
+                    actionLoading !== "" || !reputationAmount
                   }
                   style={{
                     ...dangerButtonStyle,
@@ -1174,21 +1111,18 @@ export default function PlayerDetailsPage() {
 
           <div
             style={{
-              marginTop: "18px",
-              padding: "13px 15px",
-              borderRadius: "12px",
-              background:
-                "rgba(148,163,184,0.04)",
-              border:
-                "1px solid rgba(148,163,184,0.08)",
-              color: "#64748b",
-              fontSize: "12px",
+              marginTop: "16px",
+              padding: "12px 14px",
+              borderRadius: "11px",
+              background: "rgba(255,255,255,0.018)",
+              border: "1px solid rgba(255,255,255,0.05)",
+              color: "#475569",
+              fontSize: "11px",
               lineHeight: 1.6,
             }}
           >
-            XP changes automatically recalculate
-            the player's level. XP and reputation
-            cannot be reduced below zero.
+            XP changes automatically recalculate the player's level. XP and
+            reputation cannot be reduced below zero.
           </div>
         </section>
 
@@ -1196,7 +1130,7 @@ export default function PlayerDetailsPage() {
         <section
           style={{
             ...cardStyle,
-            marginTop: "20px",
+            marginTop: "18px",
           }}
         >
           <div
@@ -1209,37 +1143,22 @@ export default function PlayerDetailsPage() {
               marginBottom: "20px",
             }}
           >
-            <div>
-              <h2
-                style={{
-                  ...sectionTitle,
-                  marginBottom: "5px",
-                }}
-              >
-                Quest History
-              </h2>
-
-              <div
-                style={{
-                  color: "#64748b",
-                  fontSize: "13px",
-                }}
-              >
-                Complete record of quests finished by this player
-              </div>
-            </div>
+            <SectionHeader
+              eyebrow="Activity"
+              title="Quest History"
+              description="Complete record of quests finished by this player."
+            />
 
             <div
               style={{
                 padding: "8px 13px",
                 borderRadius: "999px",
                 background:
-                  "rgba(30,136,255,0.08)",
-                border:
-                  "1px solid rgba(30,136,255,0.16)",
+                  "linear-gradient(135deg, rgba(37,99,235,0.1), rgba(6,182,212,0.05))",
+                border: "1px solid rgba(96,165,250,0.13)",
                 color: "#7cc4ff",
-                fontSize: "12px",
-                fontWeight: 800,
+                fontSize: "11px",
+                fontWeight: 900,
               }}
             >
               {questHistoryTotal}{" "}
@@ -1252,7 +1171,7 @@ export default function PlayerDetailsPage() {
           {questHistoryLoading && (
             <div
               style={{
-                padding: "36px 20px",
+                padding: "42px 20px",
                 textAlign: "center",
                 color: "#94a3b8",
                 fontSize: "14px",
@@ -1260,54 +1179,65 @@ export default function PlayerDetailsPage() {
             >
               <div
                 style={{
-                  fontSize: "28px",
-                  marginBottom: "10px",
+                  width: "38px",
+                  height: "38px",
+                  margin: "0 auto 14px",
+                  borderRadius: "50%",
+                  border: "3px solid rgba(96,165,250,0.1)",
+                  borderTopColor: "#3fa7ff",
+                  animation: "spin 0.9s linear infinite",
                 }}
-              >
-                ⏳
-              </div>
+              />
 
               Loading quest history...
             </div>
           )}
 
-          {!questHistoryLoading &&
-            questHistoryError && (
-              <div
-                style={{
-                  padding: "16px",
-                  borderRadius: "12px",
-                  background:
-                    "rgba(239,68,68,0.08)",
-                  border:
-                    "1px solid rgba(239,68,68,0.18)",
-                  color: "#fca5a5",
-                  fontSize: "13px",
-                  lineHeight: 1.5,
-                }}
-              >
-                ⚠ {questHistoryError}
-              </div>
-            )}
+          {!questHistoryLoading && questHistoryError && (
+            <div
+              style={{
+                padding: "15px",
+                borderRadius: "12px",
+                background:
+                  "rgba(239,68,68,0.07)",
+                border:
+                  "1px solid rgba(239,68,68,0.16)",
+                color: "#fca5a5",
+                fontSize: "13px",
+                lineHeight: 1.5,
+              }}
+            >
+              ⚠ {questHistoryError}
+            </div>
+          )}
 
           {!questHistoryLoading &&
             !questHistoryError &&
             questHistory.length === 0 && (
               <div
                 style={{
-                  padding: "40px 20px",
+                  padding: "48px 20px",
                   textAlign: "center",
-                  borderRadius: "14px",
-                  background:
-                    "rgba(2,6,23,0.35)",
+                  borderRadius: "15px",
+                  background: "rgba(2,5,12,0.36)",
                   border:
-                    "1px solid rgba(148,163,184,0.08)",
+                    "1px solid rgba(255,255,255,0.055)",
                 }}
               >
                 <div
                   style={{
-                    fontSize: "38px",
-                    marginBottom: "10px",
+                    width: "64px",
+                    height: "64px",
+                    margin: "0 auto 15px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: "18px",
+                    background:
+                      "linear-gradient(135deg, rgba(37,99,235,0.1), rgba(124,58,237,0.07))",
+                    border:
+                      "1px solid rgba(255,255,255,0.06)",
+                    fontSize: "30px",
                   }}
                 >
                   📜
@@ -1317,7 +1247,7 @@ export default function PlayerDetailsPage() {
                   style={{
                     color: "#e2e8f0",
                     fontSize: "16px",
-                    fontWeight: 800,
+                    fontWeight: 900,
                     marginBottom: "6px",
                   }}
                 >
@@ -1341,333 +1271,358 @@ export default function PlayerDetailsPage() {
               <div
                 style={{
                   display: "grid",
-                  gap: "12px",
+                  gap: "11px",
                 }}
               >
-                {questHistory.map(
-                  (completion, index) => {
-                    const quest =
-                      completion.quest;
+                {questHistory.map((completion, index) => {
+                  const quest = completion.quest;
 
-                    const difficultyStyle =
-                      getDifficultyStyle(
-                        quest?.difficulty || null
-                      );
+                  const difficultyStyle = getDifficultyStyle(
+                    quest?.difficulty || null
+                  );
 
-                    return (
+                  return (
+                    <div
+                      key={completion.id}
+                      style={{
+                        padding: "18px",
+                        borderRadius: "16px",
+                        background:
+                          "linear-gradient(145deg, rgba(10,13,20,0.7), rgba(5,7,12,0.55))",
+                        border:
+                          "1px solid rgba(255,255,255,0.06)",
+                        boxShadow:
+                          "inset 0 1px 0 rgba(255,255,255,0.018)",
+                      }}
+                    >
                       <div
-                        key={completion.id}
                         style={{
-                          padding: "18px",
-                          borderRadius: "15px",
-                          background:
-                            "rgba(2,6,23,0.42)",
-                          border:
-                            "1px solid rgba(148,163,184,0.1)",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: "14px",
+                          flexWrap: "wrap",
                         }}
                       >
+                        {/* Quest Main Info */}
                         <div
                           style={{
                             display: "flex",
-                            justifyContent:
-                              "space-between",
+                            gap: "13px",
                             alignItems: "flex-start",
-                            gap: "14px",
-                            flexWrap: "wrap",
+                            minWidth: 0,
+                            flex: 1,
                           }}
                         >
-                          {/* Quest Main Info */}
                           <div
                             style={{
+                              width: "44px",
+                              height: "44px",
+                              flexShrink: 0,
+                              borderRadius: "13px",
                               display: "flex",
-                              gap: "14px",
-                              alignItems:
-                                "flex-start",
-                              minWidth: 0,
-                              flex: 1,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              background:
+                                "linear-gradient(135deg, rgba(37,99,235,0.11), rgba(6,182,212,0.04))",
+                              border:
+                                "1px solid rgba(96,165,250,0.12)",
+                              fontSize: "20px",
                             }}
                           >
-                            <div
-                              style={{
-                                width: "42px",
-                                height: "42px",
-                                flexShrink: 0,
-                                borderRadius:
-                                  "12px",
-                                display: "flex",
-                                alignItems:
-                                  "center",
-                                justifyContent:
-                                  "center",
-                                background:
-                                  "rgba(30,136,255,0.1)",
-                                border:
-                                  "1px solid rgba(30,136,255,0.16)",
-                                fontSize: "20px",
-                              }}
-                            >
-                              {quest?.quest_type
-                                ?.toLowerCase()
-                                .includes("quiz")
-                                ? "🧠"
-                                : quest?.category
-                                    ?.toLowerCase()
-                                    .includes(
-                                      "nft"
-                                    )
-                                ? "🎨"
-                                : quest?.category
-                                    ?.toLowerCase()
-                                    .includes(
-                                      "defi"
-                                    )
-                                ? "💰"
-                                : "⚔️"}
-                            </div>
-
-                            <div
-                              style={{
-                                minWidth: 0,
-                              }}
-                            >
-                              <div
-                                style={{
-                                  display: "flex",
-                                  alignItems:
-                                    "center",
-                                  gap: "8px",
-                                  flexWrap:
-                                    "wrap",
-                                  marginBottom:
-                                    "6px",
-                                }}
-                              >
-                                <h3
-                                  style={{
-                                    margin: 0,
-                                    color:
-                                      "#f8fafc",
-                                    fontSize:
-                                      "16px",
-                                    fontWeight:
-                                      800,
-                                  }}
-                                >
-                                  {quest?.title ||
-                                    "Deleted Quest"}
-                                </h3>
-
-                                {quest?.difficulty && (
-                                  <span
-                                    style={{
-                                      ...difficultyStyle,
-                                      padding:
-                                        "4px 8px",
-                                      borderRadius:
-                                        "999px",
-                                      fontSize:
-                                        "10px",
-                                      fontWeight:
-                                        800,
-                                      textTransform:
-                                        "uppercase",
-                                      letterSpacing:
-                                        "0.5px",
-                                    }}
-                                  >
-                                    {
-                                      quest.difficulty
-                                    }
-                                  </span>
-                                )}
-                              </div>
-
-                              <div
-                                style={{
-                                  display: "flex",
-                                  gap: "8px",
-                                  flexWrap:
-                                    "wrap",
-                                  color:
-                                    "#64748b",
-                                  fontSize:
-                                    "12px",
-                                }}
-                              >
-                                <span>
-                                  {formatCategory(
-                                    quest?.category ||
-                                      null
-                                  )}
-                                </span>
-
-                                <span>
-                                  •
-                                </span>
-
-                                <span>
-                                  {formatQuestType(
-                                    quest?.quest_type ||
-                                      null
-                                  )}
-                                </span>
-
-                                {quest?.xp_reward !==
-                                  null &&
-                                  quest?.xp_reward !==
-                                    undefined && (
-                                    <>
-                                      <span>
-                                        •
-                                      </span>
-
-                                      <span
-                                        style={{
-                                          color:
-                                            "#86efac",
-                                          fontWeight:
-                                            700,
-                                        }}
-                                      >
-                                        +
-                                        {
-                                          quest.xp_reward
-                                        }{" "}
-                                        XP
-                                      </span>
-                                    </>
-                                  )}
-                              </div>
-                            </div>
+                            {quest?.quest_type
+                              ?.toLowerCase()
+                              .includes("quiz")
+                              ? "🧠"
+                              : quest?.category
+                                  ?.toLowerCase()
+                                  .includes("nft")
+                              ? "🎨"
+                              : quest?.category
+                                  ?.toLowerCase()
+                                  .includes("defi")
+                              ? "💰"
+                              : "⚔️"}
                           </div>
 
-                          {/* Completion Number */}
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                                flexWrap: "wrap",
+                                marginBottom: "6px",
+                              }}
+                            >
+                              <h3
+                                style={{
+                                  margin: 0,
+                                  color: "#f8fafc",
+                                  fontSize: "15px",
+                                  fontWeight: 900,
+                                }}
+                              >
+                                {quest?.title || "Deleted Quest"}
+                              </h3>
+
+                              {quest?.difficulty && (
+                                <span
+                                  style={{
+                                    ...difficultyStyle,
+                                    padding: "4px 8px",
+                                    borderRadius: "999px",
+                                    fontSize: "9px",
+                                    fontWeight: 900,
+                                    textTransform: "uppercase",
+                                    letterSpacing: "0.6px",
+                                  }}
+                                >
+                                  {quest.difficulty}
+                                </span>
+                              )}
+                            </div>
+
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "8px",
+                                flexWrap: "wrap",
+                                color: "#64748b",
+                                fontSize: "11px",
+                              }}
+                            >
+                              <span>
+                                {formatCategory(
+                                  quest?.category || null
+                                )}
+                              </span>
+
+                              <span>•</span>
+
+                              <span>
+                                {formatQuestType(
+                                  quest?.quest_type || null
+                                )}
+                              </span>
+
+                              {quest?.xp_reward !== null &&
+                                quest?.xp_reward !== undefined && (
+                                  <>
+                                    <span>•</span>
+
+                                    <span
+                                      style={{
+                                        color: "#86efac",
+                                        fontWeight: 800,
+                                      }}
+                                    >
+                                      +{quest.xp_reward} XP
+                                    </span>
+                                  </>
+                                )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            padding: "5px 8px",
+                            borderRadius: "7px",
+                            background:
+                              "rgba(255,255,255,0.025)",
+                            color: "#475569",
+                            fontSize: "10px",
+                            fontWeight: 900,
+                          }}
+                        >
+                          #{index + 1}
+                        </div>
+                      </div>
+
+                      {/* Completion Details */}
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            "repeat(auto-fit, minmax(180px, 1fr))",
+                          gap: "8px",
+                          marginTop: "15px",
+                        }}
+                      >
+                        <HistoryDetail
+                          label="Completed"
+                          value={
+                            completion.completed_at
+                              ? formatDateTime(
+                                  completion.completed_at
+                                )
+                              : "Unknown"
+                          }
+                        />
+
+                        <HistoryDetail
+                          label="Period"
+                          value={
+                            completion.completion_period || "N/A"
+                          }
+                        />
+
+                        {completion.quiz_total !== null &&
+                          completion.quiz_total !== undefined && (
+                            <HistoryDetail
+                              label="Quiz Score"
+                              value={
+                                completion.quiz_score !== null &&
+                                completion.quiz_score !== undefined
+                                  ? `${completion.quiz_score} / ${completion.quiz_total}`
+                                  : `— / ${completion.quiz_total}`
+                              }
+                            />
+                          )}
+
+                        <HistoryDetail
+                          label="Quest ID"
+                          value={completion.quest_id || "Unknown"}
+                          mono
+                        />
+                      </div>
+
+                      {/* Transaction */}
+                      {completion.transaction_id && (
+                        <div
+                          style={{
+                            marginTop: "10px",
+                            padding: "11px 12px",
+                            borderRadius: "10px",
+                            background:
+                              "rgba(37,99,235,0.045)",
+                            border:
+                              "1px solid rgba(96,165,250,0.075)",
+                          }}
+                        >
                           <div
                             style={{
                               color: "#475569",
-                              fontSize: "11px",
-                              fontWeight: 700,
+                              fontSize: "9px",
+                              fontWeight: 900,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.8px",
+                              marginBottom: "5px",
                             }}
                           >
-                            #{index + 1}
+                            Transaction ID
                           </div>
-                        </div>
 
-                        {/* Completion Details */}
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                              "repeat(auto-fit, minmax(180px, 1fr))",
-                            gap: "10px",
-                            marginTop: "16px",
-                          }}
-                        >
-                          <HistoryDetail
-                            label="Completed"
-                            value={
-                              completion.completed_at
-                                ? formatDateTime(
-                                    completion.completed_at
-                                  )
-                                : "Unknown"
-                            }
-                          />
-
-                          <HistoryDetail
-                            label="Period"
-                            value={
-                              completion.completion_period ||
-                              "N/A"
-                            }
-                          />
-
-                          {completion.quiz_total !==
-                            null &&
-                            completion.quiz_total !==
-                              undefined && (
-                              <HistoryDetail
-                                label="Quiz Score"
-                                value={
-                                  completion.quiz_score !==
-                                    null &&
-                                  completion.quiz_score !==
-                                    undefined
-                                    ? `${completion.quiz_score} / ${completion.quiz_total}`
-                                    : `— / ${completion.quiz_total}`
-                                }
-                              />
-                            )}
-
-                          <HistoryDetail
-                            label="Quest ID"
-                            value={
-                              completion.quest_id ||
-                              "Unknown"
-                            }
-                            mono
-                          />
-                        </div>
-
-                        {/* Transaction */}
-                        {completion.transaction_id && (
                           <div
                             style={{
-                              marginTop: "12px",
-                              padding: "11px 12px",
-                              borderRadius: "10px",
-                              background:
-                                "rgba(30,136,255,0.05)",
-                              border:
-                                "1px solid rgba(30,136,255,0.09)",
+                              color: "#7cc4ff",
+                              fontFamily: "monospace",
+                              fontSize: "11px",
+                              wordBreak: "break-all",
                             }}
                           >
-                            <div
-                              style={{
-                                color:
-                                  "#64748b",
-                                fontSize:
-                                  "10px",
-                                fontWeight:
-                                  800,
-                                textTransform:
-                                  "uppercase",
-                                letterSpacing:
-                                  "0.6px",
-                                marginBottom:
-                                  "5px",
-                              }}
-                            >
-                              Transaction ID
-                            </div>
-
-                            <div
-                              style={{
-                                color:
-                                  "#7cc4ff",
-                                fontFamily:
-                                  "monospace",
-                                fontSize:
-                                  "12px",
-                                wordBreak:
-                                  "break-all",
-                              }}
-                            >
-                              {
-                                completion.transaction_id
-                              }
-                            </div>
+                            {completion.transaction_id}
                           </div>
-                        )}
-                      </div>
-                    );
-                  }
-                )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
         </section>
       </div>
+
+      <style>{`
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+      `}</style>
     </main>
+  );
+}
+
+function BackgroundAtmosphere() {
+  return (
+    <>
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          zIndex: 0,
+          background:
+            "radial-gradient(circle at 12% 5%, rgba(37,99,235,0.13), transparent 27%), radial-gradient(circle at 88% 20%, rgba(124,58,237,0.09), transparent 25%), radial-gradient(circle at 52% 90%, rgba(6,182,212,0.06), transparent 28%)",
+        }}
+      />
+
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          zIndex: 0,
+          opacity: 0.024,
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+          backgroundSize: "80px 80px",
+        }}
+      />
+    </>
+  );
+}
+
+function SectionHeader({
+  eyebrow,
+  title,
+  description,
+}: {
+  eyebrow: string;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div>
+      <div
+        style={{
+          color: "#60b5ff",
+          fontSize: "9px",
+          fontWeight: 900,
+          letterSpacing: "1.6px",
+          textTransform: "uppercase",
+          marginBottom: "5px",
+        }}
+      >
+        {eyebrow}
+      </div>
+
+      <h2
+        style={{
+          margin: 0,
+          color: "#f8fafc",
+          fontSize: "18px",
+          fontWeight: 900,
+          letterSpacing: "-0.3px",
+        }}
+      >
+        {title}
+      </h2>
+
+      {description && (
+        <div
+          style={{
+            marginTop: "4px",
+            color: "#64748b",
+            fontSize: "12px",
+          }}
+        >
+          {description}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1675,35 +1630,73 @@ function ActionCard({
   icon,
   title,
   description,
+  accent,
   children,
 }: {
   icon: string;
   title: string;
   description: string;
+  accent: "blue" | "gold";
   children: React.ReactNode;
 }) {
+  const accentColor =
+    accent === "gold" ? "#fcd34d" : "#67c7ff";
+
+  const accentGlow =
+    accent === "gold"
+      ? "rgba(245,158,11,0.08)"
+      : "rgba(37,99,235,0.08)";
+
   return (
     <div
       style={{
+        position: "relative",
+        overflow: "hidden",
         padding: "20px",
-        borderRadius: "16px",
+        borderRadius: "17px",
         background:
-          "rgba(2,6,23,0.42)",
-        border:
-          "1px solid rgba(148,163,184,0.1)",
+          "linear-gradient(145deg, rgba(9,12,18,0.78), rgba(4,6,11,0.62))",
+        border: "1px solid rgba(255,255,255,0.06)",
       }}
     >
       <div
         style={{
+          position: "absolute",
+          width: "130px",
+          height: "130px",
+          right: "-65px",
+          top: "-65px",
+          borderRadius: "50%",
+          background: accentGlow,
+          filter: "blur(25px)",
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
           display: "flex",
           alignItems: "center",
           gap: "10px",
-          marginBottom: "6px",
+          marginBottom: "5px",
         }}
       >
         <span
           style={{
-            fontSize: "20px",
+            width: "32px",
+            height: "32px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "10px",
+            background: accentGlow,
+            border: `1px solid ${
+              accent === "gold"
+                ? "rgba(252,211,77,0.12)"
+                : "rgba(96,165,250,0.12)"
+            }`,
+            fontSize: "16px",
           }}
         >
           {icon}
@@ -1713,8 +1706,8 @@ function ActionCard({
           style={{
             margin: 0,
             color: "#f8fafc",
-            fontSize: "16px",
-            fontWeight: 800,
+            fontSize: "15px",
+            fontWeight: 900,
           }}
         >
           {title}
@@ -1723,9 +1716,11 @@ function ActionCard({
 
       <div
         style={{
-          color: "#64748b",
-          fontSize: "12px",
-          marginBottom: "18px",
+          position: "relative",
+          color: accentColor,
+          fontSize: "11px",
+          fontWeight: 700,
+          marginBottom: "17px",
         }}
       >
         {description}
@@ -1740,26 +1735,69 @@ function StatCard({
   icon,
   label,
   value,
+  accent,
 }: {
   icon: string;
   label: string;
   value: string;
+  accent: "blue" | "purple" | "gold" | "cyan";
 }) {
+  const accentMap = {
+    blue: {
+      color: "#67c7ff",
+      glow: "rgba(37,99,235,0.12)",
+      border: "rgba(96,165,250,0.13)",
+    },
+    purple: {
+      color: "#c4b5fd",
+      glow: "rgba(124,58,237,0.12)",
+      border: "rgba(196,181,253,0.13)",
+    },
+    gold: {
+      color: "#fcd34d",
+      glow: "rgba(245,158,11,0.1)",
+      border: "rgba(252,211,77,0.12)",
+    },
+    cyan: {
+      color: "#67e8f9",
+      glow: "rgba(6,182,212,0.1)",
+      border: "rgba(103,232,249,0.12)",
+    },
+  };
+
+  const current = accentMap[accent];
+
   return (
     <div
       style={{
-        padding: "20px",
-        borderRadius: "16px",
+        position: "relative",
+        overflow: "hidden",
+        padding: "18px",
+        borderRadius: "17px",
         background:
-          "rgba(15,23,42,0.74)",
-        border:
-          "1px solid rgba(148,163,184,0.14)",
+          "linear-gradient(145deg, rgba(13,16,24,0.86), rgba(8,10,15,0.74))",
+        border: "1px solid rgba(255,255,255,0.06)",
         boxShadow:
-          "0 12px 35px rgba(0,0,0,0.18)",
+          "0 15px 40px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.02)",
       }}
     >
       <div
         style={{
+          position: "absolute",
+          width: "120px",
+          height: "120px",
+          right: "-50px",
+          top: "-55px",
+          borderRadius: "50%",
+          background: current.glow,
+          filter: "blur(25px)",
+          pointerEvents: "none",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -1768,24 +1806,40 @@ function StatCard({
       >
         <span
           style={{
-            color: "#94a3b8",
-            fontSize: "13px",
-            fontWeight: 700,
+            color: "#64748b",
+            fontSize: "10px",
+            fontWeight: 900,
+            letterSpacing: "0.8px",
+            textTransform: "uppercase",
           }}
         >
           {label}
         </span>
 
-        <span style={{ fontSize: "21px" }}>
+        <span
+          style={{
+            width: "31px",
+            height: "31px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "9px",
+            background: current.glow,
+            border: `1px solid ${current.border}`,
+            fontSize: "15px",
+          }}
+        >
           {icon}
         </span>
       </div>
 
       <div
         style={{
+          position: "relative",
           color: "#f8fafc",
-          fontSize: "25px",
+          fontSize: "24px",
           fontWeight: 900,
+          letterSpacing: "-0.5px",
         }}
       >
         {value}
@@ -1798,27 +1852,30 @@ function InfoRow({
   label,
   value,
   mono = false,
+  last = false,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  last?: boolean;
 }) {
   return (
     <div
       style={{
-        padding: "14px 0",
-        borderBottom:
-          "1px solid rgba(148,163,184,0.08)",
+        padding: "13px 0",
+        borderBottom: last
+          ? "none"
+          : "1px solid rgba(255,255,255,0.05)",
       }}
     >
       <div
         style={{
-          color: "#64748b",
-          fontSize: "12px",
-          fontWeight: 700,
+          color: "#475569",
+          fontSize: "9px",
+          fontWeight: 900,
           marginBottom: "6px",
           textTransform: "uppercase",
-          letterSpacing: "0.6px",
+          letterSpacing: "0.8px",
         }}
       >
         {label}
@@ -1826,14 +1883,10 @@ function InfoRow({
 
       <div
         style={{
-          color: "#e2e8f0",
-          fontSize: "14px",
-          fontFamily: mono
-            ? "monospace"
-            : "inherit",
-          wordBreak: mono
-            ? "break-all"
-            : "normal",
+          color: "#cbd5e1",
+          fontSize: "13px",
+          fontFamily: mono ? "monospace" : "inherit",
+          wordBreak: mono ? "break-all" : "normal",
         }}
       >
         {value}
@@ -1854,21 +1907,19 @@ function HistoryDetail({
   return (
     <div
       style={{
-        padding: "11px 12px",
+        padding: "10px 11px",
         borderRadius: "10px",
-        background:
-          "rgba(148,163,184,0.035)",
-        border:
-          "1px solid rgba(148,163,184,0.07)",
+        background: "rgba(255,255,255,0.018)",
+        border: "1px solid rgba(255,255,255,0.045)",
       }}
     >
       <div
         style={{
-          color: "#64748b",
-          fontSize: "10px",
-          fontWeight: 800,
+          color: "#475569",
+          fontSize: "9px",
+          fontWeight: 900,
           textTransform: "uppercase",
-          letterSpacing: "0.5px",
+          letterSpacing: "0.6px",
           marginBottom: "5px",
         }}
       >
@@ -1877,14 +1928,10 @@ function HistoryDetail({
 
       <div
         style={{
-          color: "#cbd5e1",
-          fontSize: "12px",
-          fontFamily: mono
-            ? "monospace"
-            : "inherit",
-          wordBreak: mono
-            ? "break-all"
-            : "normal",
+          color: "#aebdce",
+          fontSize: "11px",
+          fontFamily: mono ? "monospace" : "inherit",
+          wordBreak: mono ? "break-all" : "normal",
         }}
       >
         {value}
@@ -1895,13 +1942,16 @@ function HistoryDetail({
 
 const pageStyle: React.CSSProperties = {
   minHeight: "100vh",
-  background:
-    "radial-gradient(circle at top, rgba(30,136,255,0.12), transparent 35%), #020617",
+  background: "#08090c",
   color: "#f8fafc",
-  padding: "32px",
+  padding: "28px 20px 60px",
+  position: "relative",
+  overflow: "hidden",
 };
 
 const containerStyle: React.CSSProperties = {
+  position: "relative",
+  zIndex: 1,
   maxWidth: "1200px",
   margin: "0 auto",
 };
@@ -1915,31 +1965,43 @@ const loadingStyle: React.CSSProperties = {
   color: "#94a3b8",
 };
 
+const loadingOrb: React.CSSProperties = {
+  width: "42px",
+  height: "42px",
+  marginBottom: "17px",
+  borderRadius: "50%",
+  border: "3px solid rgba(96,165,250,0.1)",
+  borderTopColor: "#3fa7ff",
+  animation: "spin 0.9s linear infinite",
+};
+
+const loadingDot: React.CSSProperties = {
+  width: "7px",
+  height: "7px",
+  margin: "15px auto",
+  borderRadius: "50%",
+  background: "#60b5ff",
+  boxShadow: "0 0 15px rgba(96,181,255,0.7)",
+};
+
 const backLinkStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   textDecoration: "none",
   color: "#60b5ff",
-  fontSize: "14px",
-  fontWeight: 700,
+  fontSize: "13px",
+  fontWeight: 800,
 };
 
 const cardStyle: React.CSSProperties = {
-  padding: "24px",
-  borderRadius: "18px",
+  padding: "22px",
+  borderRadius: "19px",
   background:
-    "rgba(15,23,42,0.74)",
-  border:
-    "1px solid rgba(148,163,184,0.14)",
+    "linear-gradient(145deg, rgba(13,16,24,0.86), rgba(8,10,15,0.74))",
+  border: "1px solid rgba(255,255,255,0.06)",
   boxShadow:
-    "0 15px 45px rgba(0,0,0,0.2)",
-};
-
-const sectionTitle: React.CSSProperties = {
-  margin: "0 0 8px",
-  fontSize: "18px",
-  fontWeight: 800,
-  color: "#f8fafc",
+    "0 18px 55px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.02)",
+  backdropFilter: "blur(20px)",
 };
 
 const inputStyle: React.CSSProperties = {
@@ -1947,63 +2009,54 @@ const inputStyle: React.CSSProperties = {
   minWidth: "140px",
   padding: "11px 12px",
   borderRadius: "10px",
-  border:
-    "1px solid rgba(148,163,184,0.16)",
-  background:
-    "rgba(15,23,42,0.8)",
+  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(2,5,12,0.85)",
   color: "#f8fafc",
   outline: "none",
-  fontSize: "13px",
+  fontSize: "12px",
 };
 
 const primaryButtonStyle: React.CSSProperties = {
   padding: "11px 15px",
   borderRadius: "10px",
-  border:
-    "1px solid rgba(63,167,255,0.35)",
+  border: "1px solid rgba(63,167,255,0.28)",
   background:
-    "rgba(30,136,255,0.15)",
+    "linear-gradient(135deg, rgba(30,136,255,0.16), rgba(6,182,212,0.07))",
   color: "#7cc4ff",
   cursor: "pointer",
-  fontSize: "13px",
-  fontWeight: 800,
+  fontSize: "12px",
+  fontWeight: 900,
 };
 
 const dangerButtonStyle: React.CSSProperties = {
   padding: "11px 15px",
   borderRadius: "10px",
-  border:
-    "1px solid rgba(239,68,68,0.25)",
-  background:
-    "rgba(239,68,68,0.08)",
+  border: "1px solid rgba(239,68,68,0.2)",
+  background: "rgba(239,68,68,0.065)",
   color: "#fca5a5",
   cursor: "pointer",
-  fontSize: "13px",
-  fontWeight: 800,
+  fontSize: "12px",
+  fontWeight: 900,
 };
 
 const smallAddButtonStyle: React.CSSProperties = {
   padding: "8px 11px",
   borderRadius: "9px",
-  border:
-    "1px solid rgba(34,197,94,0.18)",
-  background:
-    "rgba(34,197,94,0.07)",
+  border: "1px solid rgba(34,197,94,0.15)",
+  background: "rgba(34,197,94,0.06)",
   color: "#86efac",
   cursor: "pointer",
-  fontSize: "12px",
-  fontWeight: 700,
+  fontSize: "11px",
+  fontWeight: 800,
 };
 
 const smallRemoveButtonStyle: React.CSSProperties = {
   padding: "8px 11px",
   borderRadius: "9px",
-  border:
-    "1px solid rgba(239,68,68,0.18)",
-  background:
-    "rgba(239,68,68,0.06)",
+  border: "1px solid rgba(239,68,68,0.15)",
+  background: "rgba(239,68,68,0.05)",
   color: "#fca5a5",
   cursor: "pointer",
-  fontSize: "12px",
-  fontWeight: 700,
+  fontSize: "11px",
+  fontWeight: 800,
 };

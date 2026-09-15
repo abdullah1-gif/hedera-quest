@@ -85,19 +85,19 @@ export default function Quiz({
 
   if (questions.length === 0) {
     return (
-      <div className="relative mt-8 overflow-hidden rounded-[28px] border border-yellow-400/20 bg-slate-950 p-8 shadow-2xl">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-yellow-400/10 blur-3xl" />
+      <div className="relative mt-8 overflow-hidden rounded-3xl border border-yellow-400/15 bg-[#0a0c11]/85 p-7 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-56 w-56 rounded-full bg-yellow-400/[0.06] blur-[90px]" />
 
         <div className="relative">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-400/20 bg-yellow-400/10 text-2xl">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-yellow-400/15 bg-yellow-400/[0.06] text-lg text-yellow-400">
             !
           </div>
 
-          <h3 className="text-xl font-bold text-white">
+          <h3 className="mt-5 text-xl font-black tracking-tight text-white">
             No questions available
           </h3>
 
-          <p className="mt-2 text-sm leading-6 text-slate-400">
+          <p className="mt-2 max-w-lg text-sm leading-6 text-slate-500">
             This quest does not have any quiz questions yet.
           </p>
         </div>
@@ -111,13 +111,15 @@ export default function Quiz({
 
   if (!currentQuestion) {
     return (
-      <div className="relative mt-8 overflow-hidden rounded-[28px] border border-red-400/20 bg-slate-950 p-8 shadow-2xl">
+      <div className="relative mt-8 overflow-hidden rounded-3xl border border-red-400/15 bg-[#0a0c11]/85 p-7 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8">
+        <div className="pointer-events-none absolute right-0 top-0 h-52 w-52 rounded-full bg-red-500/[0.05] blur-[90px]" />
+
         <div className="relative">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-400/20 bg-red-400/10 text-2xl">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-400/15 bg-red-400/[0.06] text-lg text-red-400">
             !
           </div>
 
-          <h3 className="text-xl font-bold">
+          <h3 className="mt-5 text-xl font-black tracking-tight text-white">
             Unable to load question
           </h3>
 
@@ -129,7 +131,7 @@ export default function Quiz({
               setScore(0);
               setFinished(false);
             }}
-            className="mt-6 rounded-2xl bg-white px-6 py-3 font-bold text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-200"
+            className="mt-6 rounded-2xl bg-white px-6 py-3.5 text-sm font-black text-slate-950 shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-200"
           >
             Restart Quest
           </button>
@@ -248,7 +250,8 @@ export default function Quiz({
 
       if (!data.success) {
         setCompletionError(
-          data.message || "Quest completion failed."
+          data.message ||
+            "Quest completion failed."
         );
         return;
       }
@@ -328,127 +331,125 @@ export default function Quiz({
 
   if (finished) {
     return (
-      <div className="relative mt-8 overflow-hidden rounded-[32px] border border-white/10 bg-slate-950 shadow-2xl">
-
+      <div className="relative mt-8 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0c11]/90 shadow-2xl shadow-black/30 backdrop-blur-xl">
         {/* Ambient background */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute left-1/2 top-[-180px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-blue-500/10 blur-[100px]" />
+          <div className="absolute left-1/2 top-[-180px] h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-cyan-500/[0.07] blur-[110px]" />
 
-          <div className="absolute bottom-[-180px] left-[-120px] h-[360px] w-[360px] rounded-full bg-purple-500/10 blur-[100px]" />
+          <div className="absolute bottom-[-180px] left-[-120px] h-[360px] w-[360px] rounded-full bg-purple-500/[0.06] blur-[110px]" />
 
-          <div className="absolute bottom-[-180px] right-[-120px] h-[360px] w-[360px] rounded-full bg-cyan-400/10 blur-[100px]" />
+          <div className="absolute bottom-[-180px] right-[-120px] h-[360px] w-[360px] rounded-full bg-blue-500/[0.05] blur-[110px]" />
         </div>
 
-        <div className="relative p-6 sm:p-10">
-
+        <div className="relative p-5 sm:p-10">
           {/* Top decorative line */}
-          <div className="mb-8 flex items-center justify-center gap-4">
-            <div className="h-px w-20 bg-gradient-to-r from-transparent to-white/20" />
+          <div className="mb-8 flex items-center justify-center gap-3">
+            <div className="h-px w-12 bg-gradient-to-r from-transparent to-white/15 sm:w-20" />
 
-            <div className="text-xs font-bold uppercase tracking-[0.4em] text-slate-600">
+            <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-600 sm:text-xs sm:tracking-[0.4em]">
               Mission Complete
             </div>
 
-            <div className="h-px w-20 bg-gradient-to-l from-transparent to-white/20" />
+            <div className="h-px w-12 bg-gradient-to-l from-transparent to-white/15 sm:w-20" />
           </div>
 
           {/* LEVEL UP */}
           {levelUp && newLevel ? (
-            <div className="overflow-hidden rounded-[28px] border border-yellow-400/20 bg-gradient-to-br from-yellow-400/[0.12] via-white/[0.03] to-transparent p-7 sm:p-10">
+            <div className="relative overflow-hidden rounded-3xl border border-yellow-400/15 bg-gradient-to-br from-yellow-400/[0.08] via-white/[0.025] to-transparent p-6 sm:p-10">
+              <div className="pointer-events-none absolute left-1/2 top-[-100px] h-64 w-64 -translate-x-1/2 rounded-full bg-yellow-400/[0.06] blur-[90px]" />
 
               {/* Trophy */}
-              <div className="flex justify-center">
-                <div className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-yellow-400/20 bg-yellow-400/10 text-5xl shadow-[0_0_60px_rgba(250,204,21,0.12)] animate-[bounce_1s_ease-in-out_2]">
+              <div className="relative flex justify-center">
+                <div className="flex h-20 w-20 animate-[bounce_1s_ease-in-out_2] items-center justify-center rounded-3xl border border-yellow-400/20 bg-yellow-400/[0.07] text-4xl shadow-[0_0_60px_rgba(250,204,21,0.10)] sm:h-24 sm:w-24 sm:text-5xl">
                   🏆
                 </div>
               </div>
 
-              <p className="mt-7 text-center text-xs font-black uppercase tracking-[0.4em] text-yellow-400">
+              <p className="mt-7 text-center text-[10px] font-black uppercase tracking-[0.3em] text-yellow-400 sm:text-xs sm:tracking-[0.4em]">
                 Level Up
               </p>
 
               {previousLevel !== null && (
-                <div className="mt-4 flex items-center justify-center gap-3">
-                  <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-400">
+                <div className="mt-4 flex items-center justify-center gap-2 sm:gap-3">
+                  <span className="rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-xs font-semibold text-slate-500 sm:px-4 sm:py-2 sm:text-sm">
                     Level {previousLevel}
                   </span>
 
-                  <span className="text-xl font-bold text-yellow-400">
+                  <span className="text-lg font-bold text-yellow-400 sm:text-xl">
                     →
                   </span>
 
-                  <span className="rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-sm font-bold text-yellow-300">
+                  <span className="rounded-full border border-yellow-400/15 bg-yellow-400/[0.07] px-3 py-1.5 text-xs font-black text-yellow-300 sm:px-4 sm:py-2 sm:text-sm">
                     Level {newLevel}
                   </span>
                 </div>
               )}
 
-              <h3 className="mt-5 text-center text-4xl font-black tracking-tight text-white sm:text-5xl">
+              <h3 className="relative mt-5 text-center text-3xl font-black tracking-tight text-white sm:text-5xl">
                 {getLevelTitle(newLevel)}
               </h3>
 
-              <p className="mx-auto mt-4 max-w-md text-center text-sm leading-7 text-slate-400">
+              <p className="mx-auto mt-4 max-w-md text-center text-sm leading-7 text-slate-500">
                 Your Pengu journey continues. Keep completing quests and rise through the ranks.
               </p>
 
               {xpEarned !== null && (
                 <div className="mt-7 flex justify-center">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-green-400/20 bg-green-400/10 px-6 py-3 shadow-[0_0_35px_rgba(34,197,94,0.08)]">
-                    <span className="text-lg font-black text-green-400">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/15 bg-cyan-400/[0.06] px-5 py-2.5 shadow-[0_0_35px_rgba(34,211,238,0.05)] sm:px-6 sm:py-3">
+                    <span className="text-base font-black text-cyan-300 sm:text-lg">
                       +{xpEarned} XP
                     </span>
 
-                    <span className="text-sm font-medium text-green-300/50">
+                    <span className="text-xs font-medium text-cyan-300/40 sm:text-sm">
                       earned
                     </span>
                   </div>
                 </div>
               )}
 
-              <div className="mx-auto mt-8 h-px w-24 bg-gradient-to-r from-transparent via-yellow-400/70 to-transparent" />
+              <div className="mx-auto mt-8 h-px w-24 bg-gradient-to-r from-transparent via-yellow-400/50 to-transparent" />
             </div>
           ) : (
             /* NORMAL COMPLETION */
-            <div className="rounded-[28px] border border-white/10 bg-white/[0.025] p-7 sm:p-10">
-
+            <div className="rounded-3xl border border-white/[0.08] bg-white/[0.025] p-6 sm:p-10">
               {/* Celebration */}
               <div className="flex justify-center">
-                <div className="flex h-24 w-24 items-center justify-center rounded-[28px] border border-blue-400/20 bg-blue-400/10 text-5xl shadow-[0_0_60px_rgba(59,130,246,0.12)]">
+                <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-cyan-400/15 bg-cyan-400/[0.06] text-4xl shadow-[0_0_60px_rgba(34,211,238,0.08)] sm:h-24 sm:w-24 sm:text-5xl">
                   🎉
                 </div>
               </div>
 
-              <p className="mt-7 text-center text-xs font-black uppercase tracking-[0.4em] text-blue-400">
+              <p className="mt-7 text-center text-[10px] font-black uppercase tracking-[0.3em] text-cyan-400 sm:text-xs sm:tracking-[0.4em]">
                 Quest Complete
               </p>
 
-              <h2 className="mt-3 text-center text-4xl font-black tracking-tight text-white sm:text-5xl">
+              <h2 className="mt-3 text-center text-3xl font-black tracking-tight text-white sm:text-5xl">
                 Great Work!
               </h2>
 
-              <p className="mx-auto mt-4 max-w-md text-center text-sm leading-7 text-slate-400">
+              <p className="mx-auto mt-4 max-w-md text-center text-sm leading-7 text-slate-500">
                 You completed the challenge successfully.
               </p>
 
               {/* Score */}
-              <div className="mx-auto mt-8 max-w-sm rounded-[26px] border border-white/10 bg-slate-950/70 p-6 shadow-xl">
-                <p className="text-center text-[11px] font-bold uppercase tracking-[0.3em] text-slate-600">
+              <div className="mx-auto mt-8 max-w-sm rounded-3xl border border-white/[0.08] bg-[#08090c]/70 p-5 shadow-xl sm:p-6">
+                <p className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">
                   Your Score
                 </p>
 
                 <div className="mt-3 flex items-baseline justify-center">
-                  <span className="text-6xl font-black tracking-tight text-white">
+                  <span className="text-5xl font-black tracking-tight text-white sm:text-6xl">
                     {score}
                   </span>
 
-                  <span className="ml-2 text-2xl font-bold text-slate-600">
+                  <span className="ml-2 text-xl font-bold text-slate-600 sm:text-2xl">
                     / {questions.length}
                   </span>
                 </div>
 
                 {score === questions.length && (
                   <div className="mt-4 flex justify-center">
-                    <span className="rounded-full border border-green-400/20 bg-green-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-green-400">
+                    <span className="rounded-full border border-cyan-400/15 bg-cyan-400/[0.06] px-4 py-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-300">
                       Perfect Score
                     </span>
                   </div>
@@ -458,12 +459,12 @@ export default function Quiz({
               {/* XP */}
               {xpEarned !== null && (
                 <div className="mt-6 flex justify-center">
-                  <div className="rounded-full border border-green-400/20 bg-green-400/10 px-6 py-3">
-                    <span className="font-black text-green-400">
+                  <div className="rounded-full border border-cyan-400/15 bg-cyan-400/[0.06] px-6 py-3">
+                    <span className="font-black text-cyan-300">
                       +{xpEarned} XP
                     </span>
 
-                    <span className="ml-2 text-sm text-green-300/50">
+                    <span className="ml-2 text-sm text-cyan-300/40">
                       earned
                     </span>
                   </div>
@@ -474,12 +475,12 @@ export default function Quiz({
 
           {/* Success message */}
           {completionMessage && (
-            <div className="mx-auto mt-7 flex max-w-lg items-center gap-3 rounded-2xl border border-green-400/10 bg-green-400/[0.04] px-5 py-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-green-400/20 bg-green-400/10 font-bold text-green-400">
+            <div className="mx-auto mt-7 flex max-w-lg items-center gap-3 rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.035] px-4 py-4 sm:px-5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-400/15 bg-cyan-400/[0.06] font-bold text-cyan-300">
                 ✓
               </div>
 
-              <p className="text-sm font-medium text-green-300">
+              <p className="text-sm font-medium text-cyan-200">
                 {completionMessage}
               </p>
             </div>
@@ -489,11 +490,9 @@ export default function Quiz({
           <div className="mt-8 flex justify-center">
             <button
               onClick={restartQuest}
-              className="group relative overflow-hidden rounded-2xl bg-white px-8 py-4 text-sm font-bold text-slate-950 shadow-xl transition duration-200 hover:-translate-y-0.5 hover:bg-slate-200"
+              className="rounded-2xl bg-white px-8 py-4 text-sm font-black text-slate-950 shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-200"
             >
-              <span className="relative z-10">
-                Continue Exploring
-              </span>
+              Continue Exploring
             </button>
           </div>
         </div>
@@ -509,41 +508,47 @@ export default function Quiz({
     ((currentIndex + 1) / questions.length) * 100;
 
   return (
-    <div className="relative mt-8 overflow-hidden rounded-[32px] border border-white/10 bg-slate-950 shadow-2xl">
-
+    <div className="relative mt-8 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0a0c11]/85 shadow-2xl shadow-black/30 backdrop-blur-xl">
       {/* Background glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-blue-500/10 blur-[100px]" />
+        <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-cyan-500/[0.05] blur-[110px]" />
 
-        <div className="absolute -bottom-40 -left-32 h-80 w-80 rounded-full bg-purple-500/[0.07] blur-[100px]" />
+        <div className="absolute -bottom-40 -left-32 h-80 w-80 rounded-full bg-purple-500/[0.045] blur-[110px]" />
+
+        <div className="absolute left-[35%] top-[40%] h-56 w-56 rounded-full bg-blue-500/[0.025] blur-[100px]" />
       </div>
 
-      <div className="relative p-6 sm:p-8">
-
+      <div className="relative p-5 sm:p-8">
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
-
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
-              Challenge
-            </p>
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
 
-            <p className="mt-1 text-sm font-semibold text-slate-400">
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">
+                Challenge
+              </p>
+            </div>
+
+            <p className="mt-2 text-sm font-semibold text-slate-500">
               Question{" "}
-              <span className="text-white">
+              <span className="font-black text-white">
                 {currentIndex + 1}
               </span>{" "}
-              of {questions.length}
+              <span className="text-slate-700">
+                of
+              </span>{" "}
+              {questions.length}
             </p>
           </div>
 
           {/* Score */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2 text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-2.5 text-right">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-600">
               Score
             </p>
 
-            <p className="text-lg font-black text-white">
+            <p className="mt-0.5 text-lg font-black text-white">
               {score}
             </p>
           </div>
@@ -551,17 +556,15 @@ export default function Quiz({
 
         {/* Progress */}
         <div className="mt-6">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+          <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-600">
             <span>Quest Progress</span>
 
-            <span>
-              {Math.round(progress)}%
-            </span>
+            <span>{Math.round(progress)}%</span>
           </div>
 
-          <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-400 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 transition-all duration-500"
               style={{
                 width: `${progress}%`,
               }}
@@ -572,16 +575,16 @@ export default function Quiz({
         {/* Question */}
         <div className="mt-9">
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-400/10 text-sm font-black text-blue-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/15 bg-cyan-400/[0.06] text-sm font-black text-cyan-300">
               {currentIndex + 1}
             </div>
 
-            <span className="text-xs font-bold uppercase tracking-[0.25em] text-slate-600">
+            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-600">
               Knowledge Check
             </span>
           </div>
 
-          <h2 className="text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl">
+          <h2 className="text-xl font-black leading-tight tracking-tight text-white sm:text-3xl">
             {currentQuestion.question}
           </h2>
         </div>
@@ -599,24 +602,23 @@ export default function Quiz({
                 onClick={() =>
                   setSelectedOption(option.key)
                 }
-                className={`group relative w-full overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 ${
+                className={`group relative w-full overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 sm:p-5 ${
                   isSelected
-                    ? "border-blue-400/50 bg-blue-400/[0.10] shadow-[0_0_30px_rgba(59,130,246,0.08)]"
-                    : "border-white/[0.08] bg-white/[0.025] hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.05]"
+                    ? "border-cyan-400/30 bg-cyan-400/[0.07] shadow-[0_0_30px_rgba(34,211,238,0.05)]"
+                    : "border-white/[0.08] bg-white/[0.025] hover:-translate-y-0.5 hover:border-cyan-400/15 hover:bg-white/[0.045]"
                 } ${
                   result
                     ? "cursor-default"
                     : ""
                 }`}
               >
-                <div className="flex items-center gap-4">
-
+                <div className="flex items-center gap-3 sm:gap-4">
                   {/* Option letter */}
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-black transition ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-sm font-black transition sm:h-11 sm:w-11 ${
                       isSelected
-                        ? "border-blue-400/30 bg-blue-400/15 text-blue-300"
-                        : "border-white/10 bg-white/[0.04] text-slate-400 group-hover:border-white/20 group-hover:text-white"
+                        ? "border-cyan-400/25 bg-cyan-400/[0.09] text-cyan-300"
+                        : "border-white/[0.08] bg-white/[0.035] text-slate-500 group-hover:border-cyan-400/15 group-hover:text-cyan-300"
                     }`}
                   >
                     {option.key}
@@ -635,7 +637,7 @@ export default function Quiz({
 
                   {/* Selected indicator */}
                   {isSelected && (
-                    <span className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-400 text-xs font-black text-slate-950">
+                    <span className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-xs font-black text-slate-950">
                       ✓
                     </span>
                   )}
@@ -647,18 +649,18 @@ export default function Quiz({
 
         {/* Result feedback */}
         {result === "correct" && (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-green-400/20 bg-green-400/[0.06]">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-cyan-400/15 bg-cyan-400/[0.045]">
             <div className="flex items-start gap-4 p-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-400/10 text-lg text-green-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/[0.06] text-lg text-cyan-300">
                 ✓
               </div>
 
               <div>
-                <p className="font-bold text-green-300">
+                <p className="font-bold text-cyan-300">
                   Correct answer!
                 </p>
 
-                <p className="mt-1 text-sm leading-6 text-slate-400">
+                <p className="mt-1 text-sm leading-6 text-slate-500">
                   Great job. You got this question right.
                 </p>
               </div>
@@ -667,9 +669,9 @@ export default function Quiz({
         )}
 
         {result === "incorrect" && (
-          <div className="mt-6 overflow-hidden rounded-2xl border border-red-400/20 bg-red-400/[0.05]">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-red-400/15 bg-red-400/[0.04]">
             <div className="flex items-start gap-4 p-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-lg text-red-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-400/10 bg-red-400/[0.06] text-lg text-red-300">
                 ×
               </div>
 
@@ -678,7 +680,7 @@ export default function Quiz({
                   Not quite!
                 </p>
 
-                <p className="mt-1 text-sm leading-6 text-slate-400">
+                <p className="mt-1 text-sm leading-6 text-slate-500">
                   Don't worry. Think about it and try again.
                 </p>
               </div>
@@ -688,12 +690,12 @@ export default function Quiz({
 
         {/* Error */}
         {completionError && (
-          <div className="mt-6 rounded-2xl border border-red-400/20 bg-red-400/[0.05] p-5">
+          <div className="mt-6 rounded-2xl border border-red-400/15 bg-red-400/[0.04] p-5">
             <p className="font-bold text-red-300">
               Quest completion failed
             </p>
 
-            <p className="mt-1 text-sm leading-6 text-slate-400">
+            <p className="mt-1 text-sm leading-6 text-slate-500">
               {completionError}
             </p>
           </div>
@@ -704,7 +706,7 @@ export default function Quiz({
           <button
             onClick={submitAnswer}
             disabled={!selectedOption || loading}
-            className="mt-7 w-full rounded-2xl bg-white px-6 py-4 text-sm font-black text-slate-950 shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-30"
+            className="mt-7 w-full rounded-2xl bg-white px-6 py-4 text-sm font-black text-slate-950 shadow-xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-25"
           >
             {loading
               ? "Checking Answer..."
@@ -739,8 +741,9 @@ export default function Quiz({
         )}
 
         {/* Bottom status */}
-        <div className="mt-6 flex items-center justify-center gap-2 text-[11px] font-medium text-slate-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
+        <div className="mt-6 flex items-center justify-center gap-2 text-[10px] font-medium text-slate-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]" />
+
           Your progress is saved securely
         </div>
       </div>

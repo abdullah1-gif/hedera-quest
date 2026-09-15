@@ -20,7 +20,9 @@ export default function AdminPage() {
 
   useEffect(() => {
     const wallet =
-      window.localStorage.getItem("hedera_wallet_address")?.trim() || "";
+      window.localStorage
+        .getItem("hedera_wallet_address")
+        ?.trim() || "";
 
     setWalletAddress(wallet);
 
@@ -57,9 +59,13 @@ export default function AdminPage() {
           ),
         ]);
 
-      const questsResult = await questsResponse.json().catch(() => null);
+      const questsResult =
+        await questsResponse.json().catch(() => null);
+
       const achievementsResult =
-        await achievementsResponse.json().catch(() => null);
+        await achievementsResponse
+          .json()
+          .catch(() => null);
 
       const questsLoaded =
         questsResponse.ok &&
@@ -69,7 +75,9 @@ export default function AdminPage() {
       const achievementsLoaded =
         achievementsResponse.ok &&
         achievementsResult?.success === true &&
-        Array.isArray(achievementsResult?.achievements);
+        Array.isArray(
+          achievementsResult?.achievements
+        );
 
       setStats({
         quests: questsLoaded
@@ -114,37 +122,56 @@ export default function AdminPage() {
   }
 
   const shortWallet = walletAddress
-    ? `${walletAddress.slice(0, 8)}...${walletAddress.slice(-6)}`
+    ? `${walletAddress.slice(
+        0,
+        8
+      )}...${walletAddress.slice(-6)}`
     : "";
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#020617] text-white">
-      {/* Background Glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-[-180px] top-[-180px] h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-[120px]" />
+    <main className="relative min-h-screen overflow-hidden bg-[#08090c] text-white">
+      {/* ================================= */}
+      {/* BACKGROUND */}
+      {/* ================================= */}
 
-        <div className="absolute right-[-180px] top-[20%] h-[420px] w-[420px] rounded-full bg-purple-500/10 blur-[120px]" />
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -left-48 -top-48 h-[520px] w-[520px] rounded-full bg-cyan-500/[0.07] blur-[150px]" />
 
-        <div className="absolute bottom-[-220px] left-[30%] h-[420px] w-[420px] rounded-full bg-blue-500/5 blur-[120px]" />
+        <div className="absolute right-[-200px] top-[18%] h-[540px] w-[540px] rounded-full bg-purple-500/[0.065] blur-[160px]" />
+
+        <div className="absolute bottom-[-260px] left-[28%] h-[520px] w-[520px] rounded-full bg-blue-500/[0.045] blur-[150px]" />
+
+        <div className="absolute left-[40%] top-[45%] h-[300px] w-[300px] rounded-full bg-cyan-400/[0.025] blur-[130px]" />
+
+        <div className="absolute inset-0 opacity-[0.018] [background-image:linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:80px_80px]" />
+
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(8,9,12,0.3)_58%,rgba(8,9,12,0.85)_100%)]" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        {/* Top Navigation */}
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+        {/* ================================= */}
+        {/* TOP NAVIGATION */}
+        {/* ================================= */}
+
         <nav className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <Link
             href="/"
             className="group flex items-center gap-3"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl transition group-hover:border-cyan-400/40 group-hover:bg-cyan-400/15">
-              🐧
+            <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-cyan-400/15 bg-cyan-400/[0.055] shadow-lg shadow-cyan-500/[0.04] transition duration-200 group-hover:border-cyan-400/30 group-hover:bg-cyan-400/[0.09]">
+              <img
+                src="/hedera-quest/logo.png"
+                alt="Pengu Rebels"
+                className="h-full w-full object-cover"
+              />
             </div>
 
             <div>
-              <div className="text-sm font-semibold text-white">
+              <div className="text-sm font-black tracking-tight text-white">
                 Pengu Rebels
               </div>
 
-              <div className="text-xs text-slate-500">
+              <div className="mt-0.5 text-[9px] font-black uppercase tracking-[0.2em] text-slate-700">
                 Admin Panel
               </div>
             </div>
@@ -153,53 +180,66 @@ export default function AdminPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/quests"
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-2.5 text-xs font-bold text-slate-500 transition duration-200 hover:border-cyan-400/15 hover:bg-cyan-400/[0.045] hover:text-cyan-300"
             >
               View Quests
             </Link>
 
             <Link
               href="/"
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition hover:bg-white/10 hover:text-white"
+              className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-2.5 text-xs font-bold text-slate-500 transition duration-200 hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
             >
               Website
             </Link>
           </div>
         </nav>
 
-        {/* Hero */}
+        {/* ================================= */}
+        {/* HERO */}
+        {/* ================================= */}
+
         <section className="mb-10">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-sm font-medium text-cyan-300">
-            <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
-            Pengu Rebels Admin
+          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/15 bg-cyan-400/[0.055] px-3.5 py-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]" />
+
+            <span className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-300">
+              Pengu Rebels Admin
+            </span>
           </div>
 
-          <div className="max-w-3xl">
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+          <div className="mt-6 max-w-3xl">
+            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-700">
+              Platform Control Center
+            </p>
+
+            <h1 className="mt-3 text-4xl font-black tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
               Admin{" "}
               <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent">
                 Dashboard
               </span>
             </h1>
 
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-500 sm:text-base">
               Manage quests, achievements and the core
               Pengu Rebels platform from one place.
             </p>
           </div>
 
-          {/* Wallet */}
-          <div className="mt-7 inline-flex max-w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 backdrop-blur-xl">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-400/10 text-sm">
-              ◉
+          {/* WALLET */}
+
+          <div className="mt-7 inline-flex max-w-full items-center gap-3 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0a0c11]/75 px-4 py-3.5 shadow-xl shadow-black/10 backdrop-blur-2xl">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/[0.055]">
+              <span className="text-xs text-cyan-300">
+                ◉
+              </span>
             </div>
 
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">
+              <div className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-700">
                 Connected Wallet
               </div>
 
-              <div className="mt-0.5 truncate font-mono text-sm text-cyan-300">
+              <div className="mt-1 truncate font-mono text-xs text-cyan-300 sm:text-sm">
                 {walletAddress
                   ? shortWallet
                   : "No wallet connected"}
@@ -207,28 +247,38 @@ export default function AdminPage() {
             </div>
 
             <div
-              className={`ml-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+              className={`ml-1 h-2 w-2 shrink-0 rounded-full ${
                 walletAddress
                   ? "bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
-                  : "bg-amber-400"
+                  : "bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.4)]"
               }`}
             />
           </div>
         </section>
 
-        {/* Stats */}
+        {/* ================================= */}
+        {/* STATS */}
+        {/* ================================= */}
+
         <section className="mb-8 grid gap-4 sm:grid-cols-2">
-          {/* Quests */}
-          <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 p-5 backdrop-blur-xl transition hover:border-cyan-400/20">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-cyan-400/10 blur-2xl transition group-hover:bg-cyan-400/15" />
+          {/* QUESTS */}
+
+          <div className="group relative overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/75 p-5 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-0.5 hover:border-cyan-400/15">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-cyan-400/[0.055] blur-[70px] transition duration-500 group-hover:bg-cyan-400/[0.09]" />
+
+            <div className="absolute left-0 top-0 h-px w-24 bg-gradient-to-r from-cyan-400/50 to-transparent" />
 
             <div className="relative flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-700">
+                  Platform
+                </p>
+
+                <p className="mt-2 text-sm font-semibold text-slate-500">
                   Total Quests
                 </p>
 
-                <p className="mt-2 text-3xl font-bold text-white">
+                <p className="mt-2 text-4xl font-black tracking-tight text-white">
                   {loadingStats
                     ? "—"
                     : stats.quests !== null
@@ -238,29 +288,36 @@ export default function AdminPage() {
 
                 {!loadingStats &&
                   stats.quests === null && (
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-[10px] text-slate-700">
                       Stats unavailable
                     </p>
                   )}
               </div>
 
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/10 text-2xl">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.055] text-2xl shadow-lg shadow-cyan-500/[0.03] transition duration-300 group-hover:scale-105">
                 🎯
               </div>
             </div>
           </div>
 
-          {/* Achievements */}
-          <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 p-5 backdrop-blur-xl transition hover:border-purple-400/20">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-purple-400/10 blur-2xl transition group-hover:bg-purple-400/15" />
+          {/* ACHIEVEMENTS */}
+
+          <div className="group relative overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/75 p-5 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-0.5 hover:border-purple-400/15">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-purple-400/[0.055] blur-[70px] transition duration-500 group-hover:bg-purple-400/[0.09]" />
+
+            <div className="absolute left-0 top-0 h-px w-24 bg-gradient-to-r from-purple-400/50 to-transparent" />
 
             <div className="relative flex items-center justify-between">
               <div>
-                <p className="text-sm text-slate-500">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-700">
+                  Platform
+                </p>
+
+                <p className="mt-2 text-sm font-semibold text-slate-500">
                   Total Achievements
                 </p>
 
-                <p className="mt-2 text-3xl font-bold text-white">
+                <p className="mt-2 text-4xl font-black tracking-tight text-white">
                   {loadingStats
                     ? "—"
                     : stats.achievements !== null
@@ -270,25 +327,30 @@ export default function AdminPage() {
 
                 {!loadingStats &&
                   stats.achievements === null && (
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-[10px] text-slate-700">
                       Stats unavailable
                     </p>
                   )}
               </div>
 
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-purple-400/10 bg-purple-400/10 text-2xl">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-400/10 bg-purple-400/[0.055] text-2xl shadow-lg shadow-purple-500/[0.03] transition duration-300 group-hover:scale-105">
                 🏆
               </div>
             </div>
           </div>
         </section>
 
-        {/* Stats Status */}
+        {/* ================================= */}
+        {/* STATS STATUS */}
+        {/* ================================= */}
+
         {walletAddress &&
           !loadingStats &&
           !statsAvailable && (
-            <div className="mb-8 flex items-center gap-3 rounded-2xl border border-amber-400/10 bg-amber-400/5 px-4 py-3 text-sm text-amber-300/80">
-              <span className="text-base">ⓘ</span>
+            <div className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-400/10 bg-amber-400/[0.035] px-4 py-3.5 text-xs leading-6 text-amber-300/70">
+              <span className="mt-0.5 text-sm">
+                ⓘ
+              </span>
 
               <span>
                 Dashboard statistics are temporarily
@@ -298,49 +360,59 @@ export default function AdminPage() {
             </div>
           )}
 
-        {/* Management */}
+        {/* ================================= */}
+        {/* MANAGEMENT */}
+        {/* ================================= */}
+
         <section>
           <div className="mb-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <p className="text-[9px] font-black uppercase tracking-[0.22em] text-slate-700">
               Platform Management
             </p>
 
-            <h2 className="mt-2 text-2xl font-bold text-white">
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-white">
               Manage Your Platform
             </h2>
+
+            <p className="mt-1 text-xs text-slate-600">
+              Configure the core systems powering Hedera Quest.
+            </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {/* Quest Management */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* QUEST MANAGEMENT */}
+
             <Link
               href="/admin/quests"
-              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/90 p-6 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-cyan-400/30 hover:bg-[#111c32]"
+              className="group relative overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/80 p-6 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:border-cyan-400/20 hover:bg-[#0b0e14]"
             >
-              <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-cyan-400/10 blur-3xl transition duration-500 group-hover:bg-cyan-400/15" />
+              <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-cyan-400/[0.055] blur-[80px] transition duration-500 group-hover:bg-cyan-400/[0.09]" />
+
+              <div className="absolute left-0 top-0 h-px w-28 bg-gradient-to-r from-cyan-400/50 to-transparent" />
 
               <div className="relative">
                 <div className="mb-6 flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/10 bg-cyan-400/10 text-2xl">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.055] text-2xl shadow-lg shadow-cyan-500/[0.03] transition duration-300 group-hover:scale-105">
                     🎯
                   </div>
 
-                  <span className="rounded-full border border-emerald-400/10 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                  <span className="rounded-full border border-emerald-400/10 bg-emerald-400/[0.045] px-3 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-emerald-300">
                     Active
                   </span>
                 </div>
 
-                <h3 className="text-xl font-semibold text-white">
+                <h3 className="text-xl font-black tracking-tight text-white">
                   Quest Management
                 </h3>
 
-                <p className="mt-2 text-sm leading-6 text-slate-400">
+                <p className="mt-2 text-xs leading-6 text-slate-500">
                   Create, edit, activate, deactivate and
                   delete quests. Manage quiz questions and
                   availability settings.
                 </p>
 
-                <div className="mt-6 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-cyan-300 transition group-hover:text-cyan-200">
+                <div className="mt-6 flex items-center justify-between border-t border-white/[0.05] pt-4">
+                  <span className="text-xs font-black text-cyan-300">
                     Manage Quests
                   </span>
 
@@ -351,36 +423,39 @@ export default function AdminPage() {
               </div>
             </Link>
 
-            {/* Achievements */}
+            {/* ACHIEVEMENTS */}
+
             <Link
               href="/admin/achievements"
-              className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/90 p-6 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-purple-400/30 hover:bg-[#111c32]"
+              className="group relative overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/80 p-6 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:border-purple-400/20 hover:bg-[#0b0e14]"
             >
-              <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-purple-400/10 blur-3xl transition duration-500 group-hover:bg-purple-400/15" />
+              <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-purple-400/[0.055] blur-[80px] transition duration-500 group-hover:bg-purple-400/[0.09]" />
+
+              <div className="absolute left-0 top-0 h-px w-28 bg-gradient-to-r from-purple-400/50 to-transparent" />
 
               <div className="relative">
                 <div className="mb-6 flex items-center justify-between">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-400/10 bg-purple-400/10 text-2xl">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-purple-400/10 bg-purple-400/[0.055] text-2xl shadow-lg shadow-purple-500/[0.03] transition duration-300 group-hover:scale-105">
                     🏆
                   </div>
 
-                  <span className="rounded-full border border-emerald-400/10 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                  <span className="rounded-full border border-emerald-400/10 bg-emerald-400/[0.045] px-3 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-emerald-300">
                     Active
                   </span>
                 </div>
 
-                <h3 className="text-xl font-semibold text-white">
+                <h3 className="text-xl font-black tracking-tight text-white">
                   Achievements
                 </h3>
 
-                <p className="mt-2 text-sm leading-6 text-slate-400">
+                <p className="mt-2 text-xs leading-6 text-slate-500">
                   Create, edit and delete achievements.
                   Configure quest, XP and category-based
                   requirements.
                 </p>
 
-                <div className="mt-6 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-purple-300 transition group-hover:text-purple-200">
+                <div className="mt-6 flex items-center justify-between border-t border-white/[0.05] pt-4">
+                  <span className="text-xs font-black text-purple-300">
                     Manage Achievements
                   </span>
 
@@ -391,63 +466,73 @@ export default function AdminPage() {
               </div>
             </Link>
 
-            {/* Players */}
-<Link
-  href="/admin/players"
-  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/90 p-6 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:border-emerald-400/30 hover:bg-[#111c32]"
->
-  <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl transition duration-500 group-hover:bg-emerald-400/15" />
+            {/* PLAYERS */}
 
-  <div className="relative">
-    <div className="mb-6 flex items-center justify-between">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/10 bg-emerald-400/10 text-2xl">
-        👥
-      </div>
+            <Link
+              href="/admin/players"
+              className="group relative overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/80 p-6 shadow-xl shadow-black/10 backdrop-blur-2xl transition duration-300 hover:-translate-y-1 hover:border-emerald-400/20 hover:bg-[#0b0e14]"
+            >
+              <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-emerald-400/[0.045] blur-[80px] transition duration-500 group-hover:bg-emerald-400/[0.075]" />
 
-      <span className="rounded-full border border-emerald-400/10 bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300">
-        Active
-      </span>
-    </div>
+              <div className="absolute left-0 top-0 h-px w-28 bg-gradient-to-r from-emerald-400/50 to-transparent" />
 
-    <h3 className="text-xl font-semibold text-white">
-      Players
-    </h3>
+              <div className="relative">
+                <div className="mb-6 flex items-center justify-between">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/10 bg-emerald-400/[0.055] text-2xl shadow-lg shadow-emerald-500/[0.03] transition duration-300 group-hover:scale-105">
+                    👥
+                  </div>
 
-    <p className="mt-2 text-sm leading-6 text-slate-400">
-      View player activity, XP, levels, reputation,
-      avatars and quest history.
-    </p>
+                  <span className="rounded-full border border-emerald-400/10 bg-emerald-400/[0.045] px-3 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-emerald-300">
+                    Active
+                  </span>
+                </div>
 
-    <div className="mt-6 flex items-center justify-between">
-      <span className="text-sm font-semibold text-emerald-300 transition group-hover:text-emerald-200">
-        Manage Players
-      </span>
+                <h3 className="text-xl font-black tracking-tight text-white">
+                  Players
+                </h3>
 
-      <span className="text-lg text-emerald-400 transition-transform duration-300 group-hover:translate-x-1">
-        →
-      </span>
-    </div>
-  </div>
-</Link>
+                <p className="mt-2 text-xs leading-6 text-slate-500">
+                  View player activity, XP, levels,
+                  reputation, avatars and quest history.
+                </p>
 
-    </div>
+                <div className="mt-6 flex items-center justify-between border-t border-white/[0.05] pt-4">
+                  <span className="text-xs font-black text-emerald-300">
+                    Manage Players
+                  </span>
 
-      </section>
+                  <span className="text-lg text-emerald-400 transition-transform duration-300 group-hover:translate-x-1">
+                    →
+                  </span>
+                </div>
+              </div>
+            </Link>
+          </div>
+        </section>
 
-        {/* Admin Access */}
-        <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#0f172a]/80 backdrop-blur-xl">
+        {/* ================================= */}
+        {/* ADMIN ACCESS */}
+        {/* ================================= */}
+
+        <section className="mt-8 overflow-hidden rounded-[1.5rem] border border-white/[0.07] bg-[#0a0c11]/75 shadow-xl shadow-black/10 backdrop-blur-2xl">
+          <div className="absolute left-0 h-px w-32 bg-gradient-to-r from-cyan-400/40 to-transparent" />
+
           <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/10">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/10 bg-cyan-400/[0.055]">
                 🔐
               </div>
 
               <div>
-                <h2 className="font-semibold text-white">
+                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-700">
+                  Security
+                </p>
+
+                <h2 className="mt-1 font-black text-white">
                   Admin Access
                 </h2>
 
-                <p className="mt-1 max-w-xl text-sm leading-6 text-slate-500">
+                <p className="mt-1 max-w-xl text-xs leading-6 text-slate-600">
                   This dashboard is intended for the
                   configured administrator wallet.
                 </p>
@@ -455,10 +540,10 @@ export default function AdminPage() {
             </div>
 
             <div
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${
+              className={`shrink-0 rounded-full border px-4 py-2 text-[9px] font-black uppercase tracking-[0.14em] ${
                 walletAddress
-                  ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                  : "border-amber-400/20 bg-amber-400/10 text-amber-300"
+                  ? "border-emerald-400/15 bg-emerald-400/[0.045] text-emerald-300"
+                  : "border-amber-400/15 bg-amber-400/[0.045] text-amber-300"
               }`}
             >
               {walletAddress
@@ -468,9 +553,14 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="mt-10 border-t border-white/5 pt-6 text-center text-xs text-slate-600">
-          Pengu Rebels Admin Panel · Hedera Quest
+        {/* ================================= */}
+        {/* FOOTER */}
+        {/* ================================= */}
+
+        <footer className="mt-10 border-t border-white/[0.05] pt-6 text-center">
+          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-700">
+            Pengu Rebels Admin Panel · Hedera Quest
+          </p>
         </footer>
       </div>
     </main>
