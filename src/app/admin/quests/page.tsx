@@ -15,6 +15,7 @@ type Quest = {
   available_from: string | null;
   available_until: string | null;
   created_at: string;
+   nft_token_id: string | null;
 };
 
 type QuizQuestion = {
@@ -35,6 +36,7 @@ const initialForm = {
   difficulty: "Easy",
   xp_reward: "50",
   verification_type: "manual",
+  nft_token_id: "",
   quest_type: "permanent",
   is_active: false,
   available_from: "",
@@ -162,17 +164,18 @@ export default function AdminQuestsPage() {
     setEditingQuestId(quest.id);
 
     setForm({
-      title: quest.title,
-      description: quest.description,
-      category: quest.category,
-      difficulty: quest.difficulty,
-      xp_reward: String(quest.xp_reward),
-      verification_type: quest.verification_type,
-      quest_type: quest.quest_type,
-      is_active: quest.is_active,
-      available_from: toDateTimeLocal(quest.available_from),
-      available_until: toDateTimeLocal(quest.available_until),
-    });
+  title: quest.title,
+  description: quest.description,
+  category: quest.category,
+  difficulty: quest.difficulty,
+  xp_reward: String(quest.xp_reward),
+  verification_type: quest.verification_type,
+  nft_token_id: quest.nft_token_id || "",
+  quest_type: quest.quest_type,
+  is_active: quest.is_active,
+  available_from: toDateTimeLocal(quest.available_from),
+  available_until: toDateTimeLocal(quest.available_until),
+});
 
     if (quest.verification_type === "quiz") {
       setLoadingQuestions(true);
@@ -412,9 +415,27 @@ export default function AdminQuestsPage() {
       return false;
     }
 
-    return true;
+if (form.verification_type === "nft") {
+  const nftTokenId = form.nft_token_id.trim();
+
+  if (!nftTokenId) {
+    setError(
+      "NFT Collection Token ID is required for NFT quests."
+    );
+    return false;
   }
 
+  if (!/^0\.0\.\d+$/.test(nftTokenId)) {
+    setError(
+      "NFT Collection Token ID must use Hedera format 0.0.xxxxxx."
+    );
+    return false;
+  }
+}
+
+    return true;
+  }
+  
   async function handleCreateQuest(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -445,7 +466,11 @@ export default function AdminQuestsPage() {
           difficulty: form.difficulty,
           xp_reward: xp,
           verification_type: form.verification_type,
-          quest_type: form.quest_type,
+nft_token_id:
+  form.verification_type === "nft"
+    ? form.nft_token_id.trim()
+    : null,
+quest_type: form.quest_type,
           is_active: form.is_active,
           available_from: form.available_from
             ? new Date(form.available_from).toISOString()
@@ -525,6 +550,10 @@ export default function AdminQuestsPage() {
           difficulty: form.difficulty,
           xp_reward: xp,
           verification_type: form.verification_type,
+          nft_token_id:
+            form.verification_type === "nft"
+              ? form.nft_token_id.trim()
+              : null,
           quest_type: form.quest_type,
           is_active: form.is_active,
           available_from: form.available_from
@@ -1032,25 +1061,24 @@ export default function AdminQuestsPage() {
                     <select
                       value={form.verification_type}
                       onChange={(event) => {
-                        const value =
-                          event.target.value;
+  const value = event.target.value;
 
-                        updateField(
-                          "verification_type",
-                          value
-                        );
+  updateField("verification_type", value);
 
-                        if (value === "quiz") {
-                          setQuizQuestions(
-                            (current) =>
-                              current.length > 0
-                                ? current
-                                : [createEmptyQuestion()]
-                          );
-                        } else {
-                          setQuizQuestions([]);
-                        }
-                      }}
+  if (value !== "nft") {
+    updateField("nft_token_id", "");
+  }
+
+  if (value === "quiz") {
+    setQuizQuestions((current) =>
+      current.length > 0
+        ? current
+        : [createEmptyQuestion()]
+    );
+  } else {
+    setQuizQuestions([]);
+  }
+}}
                       className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 text-sm text-white outline-none focus:border-cyan-400/40"
                     >
                       <option value="manual">
@@ -1069,9 +1097,43 @@ export default function AdminQuestsPage() {
                         Quiz
                       </option>
                     </select>
+
+{/* NFT Collection Token ID */}
+{form.verification_type === "nft" && (
+  <div className="mt-4 rounded-2xl border border-purple-400/15 bg-purple-400/[0.025] p-4">
+    <label className="mb-2 block text-xs font-semibold text-slate-300">
+      NFT Collection Token ID
+    </label>
+
+    <input
+      type="text"
+      value={form.nft_token_id}
+      onChange={(event) =>
+        updateField(
+          "nft_token_id",
+          event.target.value
+        )
+      }
+      placeholder="e.g. 0.0.123456"
+      className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 font-mono text-sm text-white outline-none transition placeholder:text-slate-700 focus:border-purple-400/40 focus:bg-[#080b10]"
+    />
+
+    <p className="mt-2 text-[11px] leading-5 text-slate-600">
+      Enter the Hedera Token ID of the NFT collection
+      required to complete this quest.
+    </p>
+
+    <p className="mt-1 text-[10px] font-medium text-purple-300/70">
+      Format: 0.0.xxxxxx
+    </p>
+  </div>
+)}
+
                   </div>
                 </div>
               </div>
+
+
 
               {/* Quiz Builder */}
               {form.verification_type === "quiz" && (

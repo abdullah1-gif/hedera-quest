@@ -2,47 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
 
 type QuestGuardProps = {
   questId: string;
   children: React.ReactNode;
 };
-
-function getCurrentCompletionPeriod(questType: string) {
-  const now = new Date();
-
-  if (questType === "daily") {
-    return `daily:${now.toISOString().slice(0, 10)}`;
-  }
-
-  if (questType === "weekly") {
-    const date = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate()
-      )
-    );
-
-    const day = date.getUTCDay() || 7;
-    date.setUTCDate(date.getUTCDate() + 4 - day);
-
-    const yearStart = new Date(
-      Date.UTC(date.getUTCFullYear(), 0, 1)
-    );
-
-    const weekNumber = Math.ceil(
-      ((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
-    );
-
-    return `weekly:${date.getUTCFullYear()}-W${String(
-      weekNumber
-    ).padStart(2, "0")}`;
-  }
-
-  return "permanent";
-}
 
 export default function QuestGuard({
   questId,
@@ -52,100 +16,129 @@ export default function QuestGuard({
   const [completed, setCompleted] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function checkCompletion() {
+      if (cancelled) return;
+
+      setLoading(true);
+
       try {
         const walletAddress = localStorage.getItem(
           "hedera_wallet_address"
         );
 
+        // A wallet is required to check quest completion.
         if (!walletAddress) {
-          setLoading(false);
+          if (!cancelled) {
+            setCompleted(false);
+            setLoading(false);
+          }
           return;
         }
 
-        const { data: user, error: userError } = await supabase
-          .from("users")
-          .select("id")
-          .eq("wallet_address", walletAddress)
-          .single();
+        console.log("QuestGuard checking:", {
+          questId,
+          walletAddress,
+        });
 
-        if (userError || !user) {
-          setLoading(false);
+        // The server checks completion using supabaseAdmin.
+        const response = await fetch("/api/quest-status", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ walletAddress, questId }),
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+        console.log("QuestGuard status:", data);
+
+        if (!response.ok) {
+          console.error("QuestGuard API error:", data);
+          if (!cancelled) setCompleted(false);
           return;
         }
 
-        const { data: quest, error: questError } = await supabase
-          .from("quests")
-          .select("quest_type")
-          .eq("id", questId)
-          .single();
-
-        if (questError || !quest) {
-          setLoading(false);
-          return;
+        if (!cancelled) {
+          setCompleted(Boolean(data.completed));
         }
-
-        const completionPeriod = getCurrentCompletionPeriod(
-          quest.quest_type
-        );
-
-        const { data: completion, error: completionError } =
-          await supabase
-            .from("quest_completions")
-            .select("id")
-            .eq("user_id", user.id)
-            .eq("quest_id", questId)
-            .eq("completion_period", completionPeriod)
-            .maybeSingle();
-
-        if (completionError) {
-          console.error(
-            "Quest completion check error:",
-            completionError
-          );
-        }
-
-        setCompleted(!!completion);
       } catch (error) {
-        console.error("Quest guard error:", error);
+        console.error("QuestGuard error:", error);
+        if (!cancelled) setCompleted(false);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     checkCompletion();
+
+    // Re-check when the user returns to this browser tab.
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        checkCompletion();
+      }
+    }
+
+    // Re-check when the browser window gets focus.
+    window.addEventListener("focus", checkCompletion);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+      window.removeEventListener("focus", checkCompletion);
+    };
   }, [questId]);
 
   if (loading) {
     return (
-      <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-8 text-center">
-        <p className="text-slate-400">
-          Checking quest status...
+      <section
+        aria-live="polite"
+        className="mx-auto mt-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-[#10131c] p-8 text-center shadow-[0_0_40px_rgba(99,168,255,0.04)] sm:p-10"
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#63a8ff]/20 bg-[#63a8ff]/10">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#63a8ff]/25 border-t-[#63a8ff]" />
+        </div>
+        <h2 className="mt-5 text-lg font-bold text-white">
+          Checking quest status
+        </h2>
+        <p className="mt-2 text-sm text-[#8e929e]">
+          Please wait while we check your progress.
         </p>
-      </div>
+      </section>
     );
   }
 
   if (completed) {
     return (
-      <div className="mt-8 rounded-2xl border border-green-500/20 bg-green-500/5 p-8 text-center">
-        <div className="text-5xl">✅</div>
+      <section className="mx-auto mt-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-emerald-400/20 bg-[#10131c] p-8 text-center shadow-[0_0_40px_rgba(16,185,129,0.05)] sm:p-10">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/20 bg-emerald-400/10 text-3xl">
+          <span aria-hidden="true">✓</span>
+        </div>
 
-        <h2 className="mt-5 text-2xl font-bold">
+        <p className="mt-6 text-xs font-bold uppercase tracking-[0.24em] text-emerald-300">
+          Quest complete
+        </p>
+        <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
           Quest Already Completed
         </h2>
-
-        <p className="mt-3 text-slate-400">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#8e929e] sm:text-base">
           You have already completed this quest for the current period.
         </p>
 
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-white px-6 py-3 font-semibold text-slate-950 transition hover:bg-slate-200"
+          className="mt-7 inline-flex items-center justify-center gap-2 rounded-lg border border-[#63a8ff]/30 bg-[#63a8ff] px-6 py-3 text-sm font-bold text-[#080b12] transition hover:bg-[#8abfff] focus:outline-none focus:ring-2 focus:ring-[#63a8ff] focus:ring-offset-2 focus:ring-offset-[#10131c]"
         >
-          Back to Quests
+          <span>Back to Quests</span>
+          <span aria-hidden="true">→</span>
         </Link>
-      </div>
+      </section>
     );
   }
 

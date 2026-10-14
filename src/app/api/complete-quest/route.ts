@@ -20,20 +20,11 @@ export async function POST(request: Request) {
         ? body.transactionId.trim()
         : "";
 
-    const tokenId =
-      typeof body.tokenId === "string"
-        ? body.tokenId.trim()
-        : "";
-
     console.log("========== COMPLETE QUEST API ==========");
     console.log("walletAddress:", walletAddress);
     console.log("questId:", questId);
     console.log("transactionId:", transactionId);
     console.log("========================================");
-
-    /*
-     * Basic validation
-     */
 
     if (!walletAddress || !questId) {
       return NextResponse.json(
@@ -48,7 +39,6 @@ export async function POST(request: Request) {
     /*
      * Get user
      */
-
     const { data: user, error: userError } =
       await supabaseAdmin
         .from("users")
@@ -71,32 +61,46 @@ export async function POST(request: Request) {
     const previousLevel = user.level ?? 1;
 
     /*
-     * Get quest information
+     * Get quest information.
+     *
+     * target_value is the NFT collection
+     * configured for this specific quest.
      */
-
     const { data: quest, error: questError } =
-      await supabaseAdmin
-        .from("quests")
-        .select("id, is_active, verification_type")
-        .eq("id", questId)
-        .single();
+  await supabaseAdmin
+    .from("quests")
+    .select(
+      "id, title, is_active, verification_type, required_token_id, nft_token_id"
+    )
+    .eq("id", questId)
+    .maybeSingle();
 
-    if (questError || !quest) {
-      console.error("Quest lookup error:", questError);
+if (questError) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Quest database lookup failed.",
+      debug: questError.message,
+      questId,
+    },
+    { status: 500 }
+  );
+}
 
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Quest not found.",
-        },
-        { status: 404 }
-      );
-    }
+if (!quest) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Quest not found.",
+      questId,
+    },
+    { status: 404 }
+  );
+}
 
     /*
-     * Quest must be active
+     * Quest must be active.
      */
-
     if (!quest.is_active) {
       return NextResponse.json(
         {
@@ -108,34 +112,22 @@ export async function POST(request: Request) {
     }
 
     /*
-     * Transaction quests MUST have
-     * a transaction ID.
+     * =========================================================
+     * TRANSACTION QUEST
+     * =========================================================
      */
-
-    if (
-      quest.verification_type === "transaction" &&
-      !transactionId
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "A transaction ID is required for this quest.",
-        },
-        { status: 400 }
-      );
-    }
-
-    /*
-     * IMPORTANT:
-     *
-     * Verify the transaction AGAIN on the
-     * server before awarding XP.
-     *
-     * We do NOT trust the frontend.
-     */
-
     if (quest.verification_type === "transaction") {
+      if (!transactionId) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "A transaction ID is required for this quest.",
+          },
+          { status: 400 }
+        );
+      }
+
       const match = transactionId.match(
         /^(0\.0\.\d+)@(\d+)\.(\d+)$/
       );
@@ -157,17 +149,13 @@ export async function POST(request: Request) {
       const mirrorTransactionId =
         `${accountId}-${seconds}-${nanos}`;
 
-      /*
-       * Hedera MAINNET Mirror Node
-       *
-       * This MUST match /api/verify-transaction.
-       */
-
       const mirrorNodeUrl =
         `https://mainnet.mirrornode.hedera.com/api/v1/transactions/${mirrorTransactionId}`;
 
-      console.log("Network: MAINNET");
-      console.log("Verifying transaction:", mirrorNodeUrl);
+      console.log(
+        "Verifying transaction:",
+        mirrorNodeUrl
+      );
 
       const mirrorResponse = await fetch(
         mirrorNodeUrl,
@@ -212,10 +200,6 @@ export async function POST(request: Request) {
         );
       }
 
-      /*
-       * Transaction must be successful
-       */
-
       if (transaction.result !== "SUCCESS") {
         return NextResponse.json(
           {
@@ -228,74 +212,36 @@ export async function POST(request: Request) {
       }
 
       /*
-       * Verify HBAR transfers
-       *
-       * Sender must send at least 0.01 HBAR.
-       * Receiver must receive exactly 0.01 HBAR.
-       *
-       * The sender amount can be slightly more negative
-       * because Hedera transaction fees are also deducted
-       * from the sender.
+       * Required quest receiver.
        */
-
       const receiverAccountId = "0.0.4331270";
+
+      /*
+       * 0.01 HBAR = 1,000,000 tinybars
+       */
       const requiredTinybars = 1_000_000;
 
-      const transfers = transaction.transfers || [];
+      const transfers =
+        transaction.transfers || [];
 
       const senderTransfer = transfers.find(
         (transfer: any) =>
           transfer.account === walletAddress &&
-          Number(transfer.amount) <= -requiredTinybars
+          Number(transfer.amount) <=
+            -requiredTinybars
       );
 
       const receiverTransfer = transfers.find(
         (transfer: any) =>
-          transfer.account === receiverAccountId &&
-          Number(transfer.amount) === requiredTinybars
+          transfer.account ===
+            receiverAccountId &&
+          Number(transfer.amount) ===
+            requiredTinybars
       );
 
-      console.log(
-        "========== TRANSFER VERIFICATION =========="
-      );
-      console.log(
-        "Network:",
-        "Hedera Mainnet"
-      );
-      console.log(
-        "Connected wallet:",
-        walletAddress
-      );
-      console.log(
-        "Quest receiver:",
-        receiverAccountId
-      );
-      console.log(
-        "Required tinybars:",
-        requiredTinybars
-      );
-      console.log(
-        "All transfers:",
-        transfers
-      );
-      console.log(
-        "Sender transfer:",
-        senderTransfer
-      );
-      console.log(
-        "Receiver transfer:",
-        receiverTransfer
-      );
-      console.log(
-        "============================================"
-      );
-
-      /*
-       * Prevent sender and receiver from
-       * being the same account.
-       */
-
-      if (walletAddress === receiverAccountId) {
+      if (
+        walletAddress === receiverAccountId
+      ) {
         return NextResponse.json(
           {
             success: false,
@@ -329,59 +275,77 @@ export async function POST(request: Request) {
       }
 
       console.log(
-        "Transaction transfer verification passed successfully."
+        "Transaction verification passed."
       );
     }
 
     /*
-     * NFT QUEST SERVER-SIDE VERIFICATION
+     * =========================================================
+     * NFT QUEST
+     * =========================================================
      *
-     * This remains available for future NFT quests.
-     * It now uses Hedera MAINNET as well.
+     * IMPORTANT:
+     *
+     * We DO NOT trust a Token ID coming from the frontend.
+     *
+     * The required NFT collection comes directly
+     * from the quest database record:
+     *
+     * quest.target_value
+     *
+     * This allows you to create different NFT quests:
+     *
+     * Quest 1 -> Collection A
+     * Quest 2 -> Collection B
+     * Quest 3 -> Collection C
      */
-
     if (quest.verification_type === "nft") {
-      if (!tokenId) {
+      const requiredTokenId =
+  typeof quest.required_token_id === "string" &&
+  quest.required_token_id.trim()
+    ? quest.required_token_id.trim()
+    : typeof quest.nft_token_id === "string"
+      ? quest.nft_token_id.trim()
+      : "";
+
+      if (!requiredTokenId) {
         return NextResponse.json(
           {
             success: false,
             message:
-              "An NFT Token ID is required for this quest.",
+              "This NFT quest does not have a required NFT collection configured.",
           },
           { status: 400 }
         );
       }
 
       /*
-       * Validate Hedera Token ID format.
+       * Validate Token ID.
        */
-
-      if (!/^0\.0\.\d+$/.test(tokenId)) {
+      if (!/^0\.0\.\d+$/.test(requiredTokenId)) {
         return NextResponse.json(
           {
             success: false,
             message:
-              "Invalid Hedera NFT Token ID.",
+              "The NFT collection configured for this quest has an invalid Token ID.",
           },
           { status: 400 }
         );
       }
 
       /*
-       * Verify the NFT against
-       * Hedera MAINNET Mirror Node.
+       * Get NFT collection information.
        */
-
-      const nftMirrorNodeUrl =
-        `https://mainnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
+      const nftTokenUrl =
+        `https://mainnet.mirrornode.hedera.com/api/v1/tokens/${requiredTokenId}`;
 
       console.log(
-        "Verifying NFT on Hedera Mainnet:",
-        nftMirrorNodeUrl
+        "Verifying NFT collection:",
+        requiredTokenId
       );
 
       const nftResponse = await fetch(
-        nftMirrorNodeUrl,
+        nftTokenUrl,
         {
           headers: {
             Accept: "application/json",
@@ -395,7 +359,7 @@ export async function POST(request: Request) {
 
       if (!nftResponse.ok) {
         console.error(
-          "NFT Mainnet Mirror Node error:",
+          "NFT token lookup failed:",
           nftResponse.status,
           nftData
         );
@@ -404,32 +368,15 @@ export async function POST(request: Request) {
           {
             success: false,
             message:
-              "NFT could not be found on Hedera Mainnet.",
+              "The required NFT collection could not be found on Hedera Mainnet.",
           },
           { status: 400 }
         );
       }
 
       /*
-       * Make sure Mirror Node returned
-       * an actual token.
+       * Make sure this is actually an NFT collection.
        */
-
-      if (!nftData?.token_id) {
-        return NextResponse.json(
-          {
-            success: false,
-            message:
-              "NFT could not be verified.",
-          },
-          { status: 400 }
-        );
-      }
-
-      /*
-       * NFT-only verification.
-       */
-
       if (
         nftData.type !==
         "NON_FUNGIBLE_UNIQUE"
@@ -438,25 +385,125 @@ export async function POST(request: Request) {
           {
             success: false,
             message:
-              "The supplied Token ID is not an NFT.",
+              "The NFT collection configured for this quest is not a valid Hedera NFT collection.",
+          },
+          { status: 400 }
+        );
+      }
+
+      /*
+       * =====================================================
+       * CHECK NFT BALANCE IN USER WALLET
+       * =====================================================
+       *
+       * The Mirror Node tells us how many NFTs from this
+       * collection the wallet owns.
+       *
+       * If balance > 0, the user holds at least one NFT.
+       */
+      const balanceUrl =
+        `https://mainnet.mirrornode.hedera.com/api/v1/tokens/${requiredTokenId}/balances?account.id=${encodeURIComponent(
+          walletAddress
+        )}`;
+
+      console.log(
+        "Checking NFT ownership:",
+        balanceUrl
+      );
+
+      const balanceResponse = await fetch(
+        balanceUrl,
+        {
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        }
+      );
+
+      const balanceData =
+        await balanceResponse.json();
+
+      if (!balanceResponse.ok) {
+        console.error(
+          "NFT balance lookup failed:",
+          balanceResponse.status,
+          balanceData
+        );
+
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Unable to check NFT ownership on Hedera Mainnet.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const balanceEntry =
+        balanceData?.balances?.find(
+          (item: any) =>
+            item.account === walletAddress
+        );
+
+      const nftBalance =
+        Number(balanceEntry?.balance) || 0;
+
+      console.log(
+        "Required NFT:",
+        requiredTokenId
+      );
+
+      console.log(
+        "Wallet:",
+        walletAddress
+      );
+
+      console.log(
+        "NFT balance:",
+        nftBalance
+      );
+
+      /*
+       * User must own at least one NFT.
+       */
+      if (nftBalance <= 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              `You do not hold an NFT from the required collection (${requiredTokenId}).`,
           },
           { status: 400 }
         );
       }
 
       console.log(
-        "NFT server verification passed:",
-        nftData.token_id
+        "NFT ownership verification passed."
+      );
+
+      console.log(
+        "Collection:",
+        nftData.name ||
+          "Unnamed NFT Collection"
+      );
+
+      console.log(
+        "NFT balance:",
+        nftBalance
       );
     }
 
     /*
-     * Everything is verified.
+     * =========================================================
+     * COMPLETE QUEST
+     * =========================================================
      *
-     * NOW award XP through the database
-     * SECURITY DEFINER function.
+     * At this point all required verification has passed.
+     *
+     * XP is now awarded through the Supabase RPC.
      */
-
     const { data, error } =
       await supabaseAdmin.rpc(
         "complete_quest",
@@ -501,9 +548,8 @@ export async function POST(request: Request) {
     }
 
     /*
-     * Database rejected completion
+     * Database rejected completion.
      */
-
     if (!result.success) {
       return NextResponse.json(
         {
@@ -529,48 +575,51 @@ export async function POST(request: Request) {
     }
 
     /*
-     * Determine level up
+     * Determine level up.
      */
-
     const levelUp =
-      result.new_level >
-      previousLevel;
-
-    /*
-     * Success
-     */
+      Number(result.new_level) >
+      Number(previousLevel);
 
     console.log(
       "========== QUEST COMPLETED =========="
     );
+
     console.log(
       "Wallet:",
       walletAddress
     );
+
     console.log(
       "Quest:",
       questId
     );
+
     console.log(
       "XP earned:",
       result.xp_earned
     );
+
     console.log(
       "New XP:",
       result.new_xp
     );
+
     console.log(
       "Previous level:",
       previousLevel
     );
+
     console.log(
       "New level:",
       result.new_level
     );
+
     console.log(
       "Level up:",
       levelUp
     );
+
     console.log(
       "====================================="
     );

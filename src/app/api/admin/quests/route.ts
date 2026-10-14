@@ -120,6 +120,10 @@ function getNullableString(
   return null;
 }
 
+/* =========================================================
+   CONSTANTS
+========================================================= */
+
 const allowedVerificationTypes = [
   "manual",
   "transaction",
@@ -141,7 +145,46 @@ const allowedCorrectOptions = [
 ];
 
 const questSelect =
-  "id, title, description, category, difficulty, xp_reward, verification_type, is_active, quest_type, available_from, available_until, created_at";
+  "id, title, description, category, difficulty, xp_reward, verification_type, nft_token_id, is_active, quest_type, available_from, available_until, created_at";
+
+/* =========================================================
+   NFT TOKEN VALIDATION
+========================================================= */
+
+function validateNftTokenId(
+  nftTokenId: string | null,
+  verificationType: string
+): string | null {
+  /*
+   * NFT quests MUST have a token ID.
+   */
+  if (
+    verificationType === "nft" &&
+    !nftTokenId
+  ) {
+    return "NFT Collection Token ID is required for NFT quests.";
+  }
+
+  /*
+   * If a token ID exists, it must be a valid
+   * Hedera Token ID format.
+   *
+   * Example:
+   * 0.0.123456
+   */
+  if (
+    nftTokenId &&
+    !/^0\.0\.\d+$/.test(nftTokenId)
+  ) {
+    return "Invalid Hedera NFT Token ID. Example: 0.0.123456";
+  }
+
+  return null;
+}
+
+/* =========================================================
+   AVAILABILITY DATE VALIDATION
+========================================================= */
 
 function validateAvailabilityDates(
   availableFrom: string | null,
@@ -353,6 +396,10 @@ function validateQuizQuestions(
   };
 }
 
+/* =========================================================
+   SAVE QUIZ QUESTIONS
+========================================================= */
+
 async function saveQuizQuestions(
   questId: string,
   questions: QuizQuestionInput[]
@@ -360,15 +407,6 @@ async function saveQuizQuestions(
   success: boolean;
   message?: string;
 }> {
-  /*
-   * Delete existing questions first.
-   * Then insert the current question list.
-   *
-   * This keeps editing simple:
-   * - removed questions disappear
-   * - new questions are added
-   * - edited questions are replaced
-   */
   const { error: deleteError } =
     await supabaseAdmin
       .from("quest_questions")
@@ -464,10 +502,6 @@ export async function GET(request: Request) {
       );
     }
 
-    /*
-     * If a questId is supplied, return that quest's
-     * quiz questions as well.
-     */
     if (questId) {
       const {
         data: quest,
@@ -543,9 +577,6 @@ export async function GET(request: Request) {
       );
     }
 
-    /*
-     * Otherwise return all quests.
-     */
     const {
       data: quests,
       error,
@@ -682,6 +713,16 @@ export async function POST(request: Request) {
         "available_until"
       );
 
+    const nftTokenId =
+      getNullableString(
+        body,
+        "nft_token_id"
+      );
+
+    /* -------------------------------------------------------
+       Basic validation
+    ------------------------------------------------------- */
+
     if (!title) {
       return NextResponse.json(
         {
@@ -792,6 +833,30 @@ export async function POST(request: Request) {
       );
     }
 
+    /* -------------------------------------------------------
+       NFT validation
+    ------------------------------------------------------- */
+
+    const nftValidationError =
+      validateNftTokenId(
+        nftTokenId,
+        verificationType
+      );
+
+    if (nftValidationError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: nftValidationError,
+        },
+        { status: 400 }
+      );
+    }
+
+    /* -------------------------------------------------------
+       Date validation
+    ------------------------------------------------------- */
+
     const dateError =
       validateAvailabilityDates(
         availableFrom,
@@ -808,10 +873,10 @@ export async function POST(request: Request) {
       );
     }
 
-    /*
-     * Validate quiz questions BEFORE creating
-     * the quest.
-     */
+    /* -------------------------------------------------------
+       Quiz validation
+    ------------------------------------------------------- */
+
     const quizValidation =
       validateQuizQuestions(
         body,
@@ -830,6 +895,10 @@ export async function POST(request: Request) {
       );
     }
 
+    /* -------------------------------------------------------
+       Create quest
+    ------------------------------------------------------- */
+
     const {
       data: quest,
       error,
@@ -845,6 +914,15 @@ export async function POST(request: Request) {
         ),
         verification_type:
           verificationType,
+
+        /*
+         * Only NFT quests store an NFT token ID.
+         */
+        nft_token_id:
+          verificationType === "nft"
+            ? nftTokenId
+            : null,
+
         is_active: isActive,
         quest_type: questType,
         available_from:
@@ -871,9 +949,10 @@ export async function POST(request: Request) {
       );
     }
 
-    /*
-     * Save quiz questions after quest creation.
-     */
+    /* -------------------------------------------------------
+       Save quiz questions
+    ------------------------------------------------------- */
+
     if (
       verificationType === "quiz" &&
       quizValidation.questions
@@ -885,10 +964,6 @@ export async function POST(request: Request) {
         );
 
       if (!quizSaveResult.success) {
-        /*
-         * Roll back the newly-created quest
-         * if its required quiz questions fail.
-         */
         await supabaseAdmin
           .from("quests")
           .delete()
@@ -1023,6 +1098,10 @@ export async function PATCH(request: Request) {
       string | number | boolean | null
     > = {};
 
+    /* -------------------------------------------------------
+       Normal quest fields
+    ------------------------------------------------------- */
+
     if (hasField(body, "title")) {
       const title = getString(
         body,
@@ -1124,6 +1203,10 @@ export async function PATCH(request: Request) {
         difficulty;
     }
 
+    /* -------------------------------------------------------
+       Verification type
+    ------------------------------------------------------- */
+
     if (
       hasField(
         body,
@@ -1155,6 +1238,10 @@ export async function PATCH(request: Request) {
         verificationType;
     }
 
+    /* -------------------------------------------------------
+       Quest type
+    ------------------------------------------------------- */
+
     if (
       hasField(
         body,
@@ -1185,6 +1272,10 @@ export async function PATCH(request: Request) {
       updates.quest_type =
         questType;
     }
+
+    /* -------------------------------------------------------
+       XP
+    ------------------------------------------------------- */
 
     if (
       hasField(
@@ -1218,6 +1309,10 @@ export async function PATCH(request: Request) {
         );
     }
 
+    /* -------------------------------------------------------
+       Active status
+    ------------------------------------------------------- */
+
     if (
       hasField(
         body,
@@ -1231,6 +1326,10 @@ export async function PATCH(request: Request) {
           existingQuest.is_active
         );
     }
+
+    /* -------------------------------------------------------
+       Availability
+    ------------------------------------------------------- */
 
     if (
       hasField(
@@ -1296,9 +1395,10 @@ export async function PATCH(request: Request) {
       );
     }
 
-    /*
-     * Determine the final verification type.
-     */
+    /* -------------------------------------------------------
+       Final verification type
+    ------------------------------------------------------- */
+
     const finalVerificationType =
       hasField(
         body,
@@ -1310,13 +1410,58 @@ export async function PATCH(request: Request) {
           )
         : existingQuest.verification_type;
 
+    /* -------------------------------------------------------
+       NFT TOKEN ID
+    ------------------------------------------------------- */
+
+    const hasNftTokenField =
+      hasField(
+        body,
+        "nft_token_id"
+      );
+
+    const finalNftTokenId =
+      hasNftTokenField
+        ? getNullableString(
+            body,
+            "nft_token_id"
+          )
+        : existingQuest.nft_token_id;
+
     /*
-     * Only validate/save quiz questions if the
-     * request actually contains quiz_questions.
-     *
-     * This is important because Activate/Deactivate
-     * only sends is_active.
+     * Validate the final NFT configuration.
      */
+    const nftValidationError =
+      validateNftTokenId(
+        finalNftTokenId,
+        finalVerificationType
+      );
+
+    if (nftValidationError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: nftValidationError,
+        },
+        { status: 400 }
+      );
+    }
+
+    /*
+     * If quest is NFT type, save the token ID.
+     *
+     * If quest is NOT NFT type, clear the old
+     * NFT token ID automatically.
+     */
+    updates.nft_token_id =
+      finalVerificationType === "nft"
+        ? finalNftTokenId
+        : null;
+
+    /* -------------------------------------------------------
+       Quiz questions
+    ------------------------------------------------------- */
+
     const hasQuizQuestions =
       hasField(
         body,
@@ -1332,34 +1477,28 @@ export async function PATCH(request: Request) {
       questions: [],
     };
 
-    if (
-      hasQuizQuestions ||
-      finalVerificationType === "quiz"
-    ) {
-      if (hasQuizQuestions) {
-        quizValidation =
-          validateQuizQuestions(
-            body,
-            finalVerificationType
-          );
+    if (hasQuizQuestions) {
+      quizValidation =
+        validateQuizQuestions(
+          body,
+          finalVerificationType
+        );
 
-        if (!quizValidation.valid) {
-          return NextResponse.json(
-            {
-              success: false,
-              message:
-                quizValidation.message ||
-                "Invalid quiz questions.",
-            },
-            { status: 400 }
-          );
-        }
+      if (!quizValidation.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              quizValidation.message ||
+              "Invalid quiz questions.",
+          },
+          { status: 400 }
+        );
       }
     }
 
     /*
-     * If the verification type is changing to quiz,
-     * questions must be supplied.
+     * If changing to quiz, questions are required.
      */
     if (
       finalVerificationType === "quiz" &&
@@ -1380,11 +1519,6 @@ export async function PATCH(request: Request) {
     const hasQuestChanges =
       Object.keys(updates).length > 0;
 
-    /*
-     * A request containing quiz_questions is itself
-     * a valid quest update even if the main quest
-     * fields did not change.
-     */
     if (
       !hasQuestChanges &&
       !hasQuizQuestions
@@ -1399,9 +1533,10 @@ export async function PATCH(request: Request) {
       );
     }
 
-    /*
-     * Update main quest data if needed.
-     */
+    /* -------------------------------------------------------
+       Update main quest
+    ------------------------------------------------------- */
+
     let updatedQuest =
       existingQuest;
 
@@ -1435,9 +1570,10 @@ export async function PATCH(request: Request) {
       updatedQuest = data;
     }
 
-    /*
-     * Save quiz questions when the page sends them.
-     */
+    /* -------------------------------------------------------
+       Save quiz questions
+    ------------------------------------------------------- */
+
     if (
       hasQuizQuestions &&
       finalVerificationType === "quiz" &&
@@ -1462,10 +1598,11 @@ export async function PATCH(request: Request) {
       }
     }
 
-    /*
-     * If verification type was changed away from quiz,
-     * remove old quiz questions.
-     */
+    /* -------------------------------------------------------
+       Remove old quiz questions when changing
+       away from quiz.
+    ------------------------------------------------------- */
+
     if (
       hasField(
         body,
@@ -1615,8 +1752,6 @@ export async function DELETE(
 
     /*
      * Delete quiz questions first.
-     * This also works if there is no ON DELETE
-     * CASCADE relationship configured.
      */
     const {
       error: questionsDeleteError,

@@ -1,23 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getLevelTitle } from "@/lib/levelTitles";
 
 type TaskQuestProps = {
   questId: string;
   verificationType: string;
+  requiredTokenId?: string | null;
 };
 
 const taskData = {
   nft: {
     icon: "🖼️",
-    title: "Explore Hedera NFTs",
+    title: "Hold a Hedera NFT",
     description:
-      "Explore an NFT on the Hedera Mainnet, find its Token ID, and verify it here.",
+      "Hold at least one NFT from the required Hedera collection in your connected wallet to complete this quest.",
     button: "Open Hedera NFTs",
     url: "https://hashscan.io/mainnet/tokens/nfts",
   },
-
   explorer: {
     icon: "🔎",
     title: "Hedera Explorer",
@@ -26,7 +26,6 @@ const taskData = {
     button: "Open Hedera Explorer",
     url: "https://hashscan.io/mainnet/tokens",
   },
-
   defi: {
     icon: "💱",
     title: "Hedera DeFi Beginner",
@@ -37,87 +36,101 @@ const taskData = {
   },
 };
 
+type TaskType = keyof typeof taskData;
+
 export default function TaskQuest({
   questId,
   verificationType,
+  requiredTokenId,
 }: TaskQuestProps) {
   const [opened, setOpened] = useState(false);
-  const [tokenId, setTokenId] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [message, setMessage] = useState("");
   const [verified, setVerified] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [collectionName, setCollectionName] = useState("");
+  const [nftBalance, setNftBalance] = useState<number | null>(null);
   const [levelUp, setLevelUp] = useState(false);
   const [newLevel, setNewLevel] = useState<number | null>(null);
-  const [previousLevel, setPreviousLevel] =
-    useState<number | null>(null);
-  const [xpEarned, setXpEarned] =
-    useState<number | null>(null);
+  const [previousLevel, setPreviousLevel] = useState<number | null>(null);
+  const [xpEarned, setXpEarned] = useState<number | null>(null);
 
-  const task =
-    taskData[
-      verificationType as keyof typeof taskData
-    ];
+  useEffect(() => {
+    async function checkQuestStatus() {
+      const walletAddress = localStorage.getItem("hedera_wallet_address");
+      if (!walletAddress || !questId) return;
 
-  if (!task) {
-    return (
-      <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-6">
-        <p className="text-slate-400">
-          This quest type is not configured yet.
-        </p>
-      </div>
-    );
-  }
+      try {
+        const response = await fetch("/api/quest-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ walletAddress, questId }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          console.error("Quest status check failed:", data.message);
+          return;
+        }
+        if (data.completed) {
+          setCompleted(true);
+          if (data.completion?.xp_earned !== undefined && data.completion?.xp_earned !== null) {
+            setXpEarned(Number(data.completion.xp_earned));
+          }
+          setMessage("You have already completed this quest.");
+        }
+      } catch (error) {
+        console.error("Quest status check error:", error);
+      }
+    }
+    checkQuestStatus();
+  }, [questId]);
+
+  const task = taskData[verificationType as TaskType];
 
   async function verifyNFT() {
-    if (!tokenId.trim()) {
-      setMessage("Please enter an NFT Token ID.");
+    const walletAddress = localStorage.getItem("hedera_wallet_address");
+    if (!walletAddress) {
+      setMessage("Please connect your HashPack wallet first.");
+      return;
+    }
+    if (!requiredTokenId) {
+      setMessage("This NFT quest does not have a required collection configured.");
       return;
     }
 
     setVerifying(true);
     setMessage("");
+    setVerified(false);
+    setNftBalance(null);
 
     try {
-      const response = await fetch(
-        "/api/verify-nft-quest",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            tokenId: tokenId.trim(),
-          }),
-        }
-      );
-
+      const response = await fetch("/api/verify-nft-quest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ walletAddress, questId }),
+      });
       const data = await response.json();
-
       if (!response.ok || !data.success) {
-        setMessage(
-          data.message || "NFT verification failed."
-        );
+        setMessage(data.message || "NFT ownership verification failed.");
+        return;
+      }
+
+      setCollectionName(data.collectionName || "NFT Collection");
+      setNftBalance(Number(data.nftBalance) || 0);
+      if (!data.eligible) {
+        setVerified(false);
+        setMessage(data.message || "You do not hold an NFT from the required collection.");
         return;
       }
 
       setVerified(true);
-
       setMessage(
-        `NFT verified successfully: ${
-          data.name || data.tokenId
-        }`
+        `NFT ownership verified! You hold ${data.nftBalance} NFT${Number(data.nftBalance) === 1 ? "" : "s"} from ${data.collectionName || "the required collection"}.`,
       );
     } catch (error) {
-      console.error(
-        "NFT verification error:",
-        error
-      );
-
-      setMessage(
-        "Unable to verify the NFT right now."
-      );
+      console.error("NFT holder verification error:", error);
+      setMessage("Unable to verify NFT ownership right now. Please try again.");
     } finally {
       setVerifying(false);
     }
@@ -126,94 +139,39 @@ export default function TaskQuest({
   async function completeQuest() {
     setCompleting(true);
     setMessage("");
-
     try {
-      const walletAddress =
-        localStorage.getItem(
-          "hedera_wallet_address"
-        );
-
+      const walletAddress = localStorage.getItem("hedera_wallet_address");
       if (!walletAddress) {
-        setMessage(
-          "Please connect your HashPack wallet first."
-        );
+        setMessage("Please connect your HashPack wallet first.");
+        return;
+      }
+      if (verificationType === "nft" && !verified) {
+        setMessage("Please verify that you hold the required NFT first.");
         return;
       }
 
-      /*
-       * NFT quests must include the Token ID
-       * that was verified.
-       */
-
-      if (
-        verificationType === "nft" &&
-        !tokenId.trim()
-      ) {
-        setMessage(
-          "Please verify an NFT Token ID first."
-        );
-        return;
-      }
-
-      const response = await fetch(
-        "/api/complete-quest",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            walletAddress,
-            questId,
-
-            /*
-             * Send NFT Token ID to the server.
-             * The server will verify it again.
-             */
-
-            tokenId:
-              verificationType === "nft"
-                ? tokenId.trim()
-                : undefined,
-          }),
-        }
-      );
-
+      const response = await fetch("/api/complete-quest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ walletAddress, questId }),
+      });
       const data = await response.json();
-
       if (!response.ok || !data.success) {
-        setMessage(
-          data.message ||
-            "Quest completion failed."
-        );
+        setMessage(data.message || "Quest completion failed.");
         return;
       }
 
       setCompleted(true);
-
-      setXpEarned(data.xp_earned);
-
+      setXpEarned(Number(data.xp_earned) || 0);
       if (data.level_up) {
         setLevelUp(true);
-        setPreviousLevel(
-          data.previous_level
-        );
-        setNewLevel(data.new_level);
+        setPreviousLevel(Number(data.previous_level));
+        setNewLevel(Number(data.new_level));
       }
-
-      setMessage(
-        data.message ||
-          `Quest completed successfully! +${data.xp_earned} XP 🎉`
-      );
+      setMessage(data.message || `Quest completed successfully! +${data.xp_earned} XP 🎉`);
     } catch (error) {
-      console.error(
-        "Quest completion error:",
-        error
-      );
-
-      setMessage(
-        "Something went wrong while completing the quest."
-      );
+      console.error("Quest completion error:", error);
+      setMessage("Something went wrong while completing the quest.");
     } finally {
       setCompleting(false);
     }
@@ -221,222 +179,138 @@ export default function TaskQuest({
 
   function handleOpenTask() {
     setOpened(true);
-
     setMessage(
       verificationType === "nft"
-        ? "HashScan Mainnet opened. Find an NFT Token ID, then return here."
-        : "Explore the page, then return here."
+        ? "HashScan Mainnet opened. Find the required collection there, then return here."
+        : "Explore the page, then return here.",
+    );
+  }
+
+  if (!task) {
+    return (
+      <div className="relative mt-8 overflow-hidden rounded border border-white/10 bg-[#10131c] p-6 sm:p-8">
+        <p className="text-sm text-[#8e929e]">This quest type is not configured yet.</p>
+      </div>
     );
   }
 
   if (completed) {
     return (
-      <div className="mt-8 rounded-2xl border border-green-500/30 bg-green-500/10 p-8 text-center">
-        {levelUp && newLevel && (
-          <div className="mb-8 animate-[fadeIn_0.5s_ease-out] overflow-hidden rounded-3xl border border-yellow-400/30 bg-gradient-to-br from-yellow-400/10 via-white/5 to-transparent p-8 shadow-2xl">
-            <div className="animate-[bounce_1s_ease-in-out_2] text-6xl">
-              🏆
+      <div className="relative mt-8 overflow-hidden rounded border border-white/[0.09] bg-[#10131c] p-6 text-center sm:p-9">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#63a8ff]/[0.08] blur-[100px]" />
+        <div className="relative">
+          {levelUp && newLevel ? (
+            <div className="border border-yellow-400/20 bg-yellow-400/[0.04] p-6 sm:p-8">
+              <div className="text-5xl sm:text-6xl">🏆</div>
+              <p className="mt-5 text-xs font-black uppercase tracking-[0.3em] text-yellow-400">Level Up!</p>
+              {previousLevel !== null && (
+                <p className="mt-3 text-sm font-semibold text-[#8e929e]">Level {previousLevel} → Level {newLevel}</p>
+              )}
+              <h3 className="mt-2 text-3xl font-black text-white sm:text-4xl">{getLevelTitle(newLevel)}</h3>
+              {xpEarned !== null && (
+                <div className="mt-6 inline-flex border border-[#63a8ff]/20 bg-[#63a8ff]/[0.07] px-5 py-2.5">
+                  <span className="font-black text-[#63a8ff]">+{xpEarned} XP</span>
+                </div>
+              )}
+              <p className="mx-auto mt-5 max-w-md text-sm leading-6 text-[#8e929e]">Keep completing quests and rise through the Pengu ranks!</p>
             </div>
-
-            <p className="mt-5 text-sm font-bold uppercase tracking-[0.3em] text-yellow-400">
-              Level Up!
-            </p>
-
-            {previousLevel && (
-              <p className="mt-3 text-lg font-semibold text-slate-400">
-                Level {previousLevel} → Level{" "}
-                {newLevel}
-              </p>
-            )}
-
-            <h3 className="mt-2 text-4xl font-black">
-              {getLevelTitle(newLevel)}
-            </h3>
-
-            {xpEarned !== null && (
-              <div className="mt-6 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-5 py-2.5">
-                <span className="font-bold text-green-400">
-                  +{xpEarned} XP
-                </span>
-              </div>
-            )}
-
-            <p className="mx-auto mt-5 max-w-md text-sm text-slate-400">
-              Keep completing quests and rise
-              through the Pengu ranks!
-            </p>
-          </div>
-        )}
-
-        {!levelUp && (
-          <>
-            <div className="mb-6 flex justify-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-blue-400/20 bg-blue-500/10 text-5xl shadow-[0_0_40px_rgba(59,130,246,0.15)]">
-                🎉
-              </div>
-            </div>
-
-            <h2 className="mt-5 text-3xl font-bold">
-              Quest Complete!
-            </h2>
-
-            <p className="mt-3 text-green-400">
-              {message}
-            </p>
-          </>
-        )}
-
-        {levelUp && (
-          <p className="text-green-400">
-            Quest completed successfully!
-          </p>
-        )}
+          ) : (
+            <>
+              <div className="mx-auto flex h-20 w-20 items-center justify-center border border-[#63a8ff]/20 bg-[#63a8ff]/[0.07] text-5xl">🎉</div>
+              <p className="mt-6 text-xs font-black uppercase tracking-[0.28em] text-[#63a8ff]">Mission Complete</p>
+              <h2 className="mt-3 text-3xl font-black text-white">Quest Complete!</h2>
+              <p className="mt-3 text-sm leading-6 text-[#8e929e]">{message}</p>
+              {xpEarned !== null && (
+                <div className="mt-6 inline-flex border border-[#63a8ff]/20 bg-[#63a8ff]/[0.07] px-5 py-2.5">
+                  <span className="font-black text-[#63a8ff]">+{xpEarned} XP earned</span>
+                </div>
+              )}
+            </>
+          )}
+          {levelUp && <p className="mt-5 text-sm text-[#8e929e]">Quest completed successfully!</p>}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mt-8 rounded-2xl border border-white/10 bg-slate-900 p-6">
-      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/10 text-3xl">
-        {task.icon}
+    <div className="relative mt-8 overflow-hidden rounded border border-white/[0.09] bg-[#10131c]/95 shadow-2xl shadow-black/20">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#63a8ff]/[0.07] blur-[100px]" />
+        <div className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full bg-blue-500/[0.035] blur-[100px]" />
       </div>
+      <div className="relative p-5 sm:p-8">
+        <div className="flex h-14 w-14 items-center justify-center border border-[#63a8ff]/20 bg-[#63a8ff]/[0.07] text-3xl">{task.icon}</div>
+        <p className="mt-6 text-[10px] font-black uppercase tracking-[0.25em] text-[#63a8ff]">Special Mission</p>
+        <h2 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">{task.title}</h2>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#8e929e]">{task.description}</p>
 
-      <h2 className="mt-5 text-2xl font-bold">
-        {task.title}
-      </h2>
-
-      <p className="mt-3 leading-7 text-slate-400">
-        {task.description}
-      </p>
-
-      <div className="mt-6 space-y-3">
-        {/* STEP 1 */}
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs text-slate-500">
-            STEP 1
-          </p>
-
-          <p className="mt-1 font-medium">
-            Connect your HashPack wallet
-          </p>
+        <div className="mt-7 grid gap-3 sm:grid-cols-2">
+          <div className="border border-white/[0.08] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#63a8ff]">Step 01</p>
+            <p className="mt-2 text-sm font-semibold text-white">Connect your HashPack wallet</p>
+          </div>
+          <div className="border border-white/[0.08] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#63a8ff]">Step 02</p>
+            <p className="mt-2 text-sm font-semibold text-white">{verificationType === "nft" ? "Find the required NFT collection on HashScan" : "Explore the Hedera ecosystem"}</p>
+          </div>
         </div>
 
-        {/* STEP 2 */}
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs text-slate-500">
-            STEP 2
-          </p>
-
-          <p className="mt-1 font-medium">
-            {verificationType === "nft"
-              ? "Explore Hedera NFTs on HashScan Mainnet"
-              : "Explore the Hedera ecosystem"}
-          </p>
-        </div>
-
-        {/* NFT VERIFICATION */}
         {verificationType === "nft" && (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <p className="text-xs text-slate-500">
-              STEP 3
-            </p>
-
-            <p className="mt-1 font-medium">
-              Find an NFT Token ID
-            </p>
-
-            <p className="mt-2 text-sm leading-6 text-slate-400">
-              Open HashScan Mainnet, find any NFT
-              on Hedera, copy its Token ID, and
-              paste it below.
-            </p>
-
-            <input
-              type="text"
-              value={tokenId}
-              onChange={(event) =>
-                setTokenId(event.target.value)
-              }
-              placeholder="Example: 0.0.123456"
-              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-white/30"
-            />
-
-            <button
-              type="button"
-              onClick={verifyNFT}
-              disabled={verifying}
-              className="mt-3 w-full rounded-xl bg-white px-5 py-3 font-semibold text-slate-950 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {verifying
-                ? "Verifying..."
-                : "Verify NFT"}
+          <div className="mt-3 border border-white/[0.08] bg-white/[0.02] p-5">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#63a8ff]">Step 03 · Verify ownership</p>
+            <p className="mt-2 text-sm leading-6 text-[#8e929e]">This quest requires at least one NFT from the configured collection.</p>
+            {requiredTokenId ? (
+              <div className="mt-4 border border-[#63a8ff]/20 bg-[#63a8ff]/[0.05] p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#63a8ff]">Required collection</p>
+                <p className="mt-2 break-all font-mono text-sm text-white">{requiredTokenId}</p>
+              </div>
+            ) : (
+              <div className="mt-4 border border-red-400/20 bg-red-400/[0.04] p-4 text-sm text-red-300">This quest has no NFT collection configured yet.</div>
+            )}
+            <button type="button" onClick={verifyNFT} disabled={verifying || !requiredTokenId} className="mt-4 w-full bg-[#63a8ff] px-5 py-3.5 text-sm font-black text-[#090b10] transition hover:bg-blue-300 disabled:cursor-not-allowed disabled:opacity-50">
+              {verifying ? "Checking Ownership..." : "Verify NFT Ownership"}
             </button>
+            {verified && (
+              <div className="mt-4 border border-emerald-400/20 bg-emerald-400/[0.04] p-4">
+                <p className="text-sm font-bold text-emerald-300">✓ NFT Holder Verified</p>
+                <p className="mt-1 text-sm text-[#8e929e]">{collectionName}</p>
+                {nftBalance !== null && <p className="mt-1 text-xs text-[#8e929e]">NFTs held: {nftBalance}</p>}
+              </div>
+            )}
           </div>
         )}
-
-        {/* OTHER TASKS */}
         {verificationType !== "nft" && (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <p className="text-xs text-slate-500">
-              STEP 3
-            </p>
-
-            <p className="mt-1 font-medium">
-              Complete the exploration task
-            </p>
+          <div className="mt-3 border border-white/[0.08] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#63a8ff]">Step 03</p>
+            <p className="mt-2 text-sm font-semibold text-white">Complete the exploration task</p>
           </div>
         )}
-      </div>
 
-      {/* OPEN TASK BUTTON */}
-      <a
-        href={task.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleOpenTask}
-        className="mt-6 block w-full rounded-xl bg-white px-6 py-4 text-center font-semibold text-slate-950 transition hover:bg-slate-200 active:scale-[0.99]"
-      >
-        {task.button}
-      </a>
+        <a href={task.url} target="_blank" rel="noopener noreferrer" onClick={handleOpenTask} className="mt-6 block w-full bg-[#63a8ff] px-6 py-4 text-center text-sm font-black text-[#090b10] transition hover:bg-blue-300 active:scale-[0.99]">
+          {task.button} <span aria-hidden="true">↗</span>
+        </a>
 
-      {/* NFT COMPLETE */}
-      {verificationType === "nft" &&
-        verified && (
-          <button
-            type="button"
-            onClick={completeQuest}
-            disabled={completing}
-            className="mt-3 w-full rounded-xl border border-green-500/30 bg-green-500/10 px-6 py-4 font-semibold text-green-400 transition hover:bg-green-500/20 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {completing
-              ? "Completing Quest..."
-              : "Complete Quest & Claim XP"}
+        {verificationType === "nft" && verified && (
+          <button type="button" onClick={completeQuest} disabled={completing} className="mt-3 w-full border border-emerald-400/25 bg-emerald-400/[0.06] px-6 py-4 text-sm font-black text-emerald-300 transition hover:bg-emerald-400/[0.12] disabled:cursor-not-allowed disabled:opacity-50">
+            {completing ? "Completing Quest..." : "Complete Quest & Claim XP"}
+          </button>
+        )}
+        {verificationType !== "nft" && opened && (
+          <button type="button" onClick={completeQuest} disabled={completing} className="mt-3 w-full border border-white/15 bg-white/[0.04] px-6 py-4 text-sm font-black text-white transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50">
+            {completing ? "Completing Quest..." : "Complete Quest"}
           </button>
         )}
 
-      {/* EXPLORER / DEFI COMPLETE */}
-      {verificationType !== "nft" &&
-        opened && (
-          <button
-            type="button"
-            onClick={completeQuest}
-            disabled={completing}
-            className="mt-3 w-full rounded-xl border border-white/20 bg-white/10 px-6 py-4 font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {completing
-              ? "Completing Quest..."
-              : "Complete Quest"}
-          </button>
+        {message && (
+          <div className={`mt-5 border p-4 ${message.toLowerCase().includes("failed") || message.toLowerCase().includes("unable") || message.toLowerCase().includes("don't hold") || message.toLowerCase().includes("please connect") || message.toLowerCase().includes("does not have") ? "border-red-400/20 bg-red-400/[0.04]" : "border-white/[0.08] bg-white/[0.025]"}`}>
+            <p className="text-sm leading-6 text-[#c5c9d3]">{message}</p>
+          </div>
         )}
-
-      {/* MESSAGE */}
-      {message && (
-        <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">
-          <p className="text-sm text-slate-300">
-            {message}
-          </p>
+        <div className="mt-6 flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#606674]">
+          <span className="h-1.5 w-1.5 bg-[#63a8ff]" /> Pengu Rebels · Built on Hedera
         </div>
-      )}
+      </div>
     </div>
   );
 }

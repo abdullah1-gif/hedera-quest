@@ -5,7 +5,7 @@
   --foreground: #171717;
 }
 
-@theme inline {
+:root {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -16,6 +16,8 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
   }
 }
 
@@ -23,4 +25,685 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ============================
+   PENGU REBELS — ROADMAP
+============================ */
+
+.rebels-site .roadmap {
+  position: relative;
+  width: min(1100px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 110px 0 120px;
+  color: #f4f6fb;
+}
+
+.rebels-site .roadmap-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin: 25px 0 48px;
+}
+
+.rebels-site .roadmap-heading h2 {
+  margin: 0;
+  font-size: clamp(48px, 7vw, 82px);
+  line-height: .92;
+  letter-spacing: -.065em;
+  font-weight: 950;
+}
+
+.rebels-site .roadmap-heading > p {
+  margin: 0 0 5px;
+  color: #9ba6b8;
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.rebels-site .roadmap-list {
+  position: relative;
+  display: grid;
+  gap: 16px;
+}
+
+.rebels-site .roadmap-list::before {
+  content: "";
+  position: absolute;
+  left: 35px;
+  top: 40px;
+  bottom: 40px;
+  width: 2px;
+  background: linear-gradient(
+    to bottom,
+    #68e5b0 0%,
+    #599cff 35%,
+    #9471ff 75%,
+    rgba(148,113,255,.08) 100%
+  );
+}
+
+.rebels-site .roadmap-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 34px;
+  gap: 22px;
+  align-items: start;
+  padding: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(156,174,210,.16);
+  border-radius: 12px;
+  background: linear-gradient(120deg, #141a28 0%, #0d111b 75%);
+  box-shadow: 0 12px 35px rgba(0,0,0,.13);
+  transition: transform .25s ease, border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.rebels-site .roadmap-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: #599cff;
+  opacity: .8;
+}
+
+.rebels-site .roadmap-item.completed::before {
+  background: #68e5b0;
+}
+
+.rebels-site .roadmap-item:hover {
+  transform: translateY(-3px);
+  border-color: rgba(89,156,255,.55);
+  box-shadow: 0 18px 45px rgba(0,0,0,.25);
+}
+
+.rebels-site .roadmap-marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border: 1px solid rgba(89,156,255,.45);
+  border-radius: 10px;
+  background: #18243a;
+  color: #8dbaff;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.rebels-site .roadmap-item.completed .roadmap-marker {
+  color: #8af0bf;
+  background: #10271f;
+  border-color: rgba(104,229,176,.5);
+}
+
+.rebels-site .roadmap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0 14px;
+}
+
+.rebels-site .roadmap-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(89,156,255,.28);
+  border-radius: 4px;
+  background: rgba(89,156,255,.08);
+  color: #8dbaff;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .1em;
+}
+
+.rebels-site .roadmap-item.completed .roadmap-status {
+  color: #8af0bf;
+  border-color: rgba(104,229,176,.25);
+  background: rgba(104,229,176,.07);
+}
+
+.rebels-site .roadmap-status .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rebels-site .roadmap-phase {
+  color: #8c96aa;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.rebels-site .roadmap-content h3 {
+  margin: 0 0 12px;
+  color: #f6f8ff;
+  font-size: clamp(19px, 2.5vw, 26px);
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+
+.rebels-site .roadmap-content > p {
+  max-width: 680px;
+  margin: 0;
+  color: #aab3c4;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.rebels-site .roadmap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 19px;
+}
+
+.rebels-site .roadmap-tags span {
+  padding: 8px 10px;
+  border: 1px solid rgba(164,180,212,.17);
+  border-radius: 4px;
+  background: rgba(255,255,255,.025);
+  color: #b3bed0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+
+.rebels-site .roadmap-side-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(156,174,210,.2);
+  border-radius: 7px;
+  color: #8dbaff;
+  font-size: 19px;
+}
+
+.rebels-site .roadmap-item:hover .roadmap-side-icon {
+  color: #0b1422;
+  background: #8dbaff;
+}
+
+.rebels-site .roadmap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 32px;
+  color: #8b95a7;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .rebels-site .roadmap {
+    width: calc(100% - 36px);
+    padding: 80px 0 85px;
+  }
+
+  .rebels-site .roadmap-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .rebels-site .roadmap-heading h2 {
+    font-size: 54px;
+  }
+
+  .rebels-site .roadmap-item {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 14px;
+    padding: 19px 15px;
+    border-radius: 9px;
+  }
+
+  .rebels-site .roadmap-list::before {
+    left: 36px;
+  }
+
+  .rebels-site .roadmap-marker {
+    width: 44px;
+    height: 44px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+
+  .rebels-site .roadmap-meta {
+    gap: 8px;
+  }
+
+  .rebels-site .roadmap-phase {
+    font-size: 8px;
+  }
+
+  .rebels-site .roadmap-content h3 {
+    font-size: 17px;
+  }
+
+  .rebels-site .roadmap-content > p {
+    font-size: 12px;
+  }
+
+  .rebels-site .roadmap-side-icon {
+    display: none;
+  }
+
+  .rebels-site .roadmap-tags {
+    gap: 6px;
+  }
+
+  .rebels-site .roadmap-tags span {
+    padding: 6px 7px;
+    font-size: 8px;
+  }
+
+  .rebels-site .roadmap-footer {
+    font-size: 8px;
+    line-height: 1.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rebels-site .roadmap-item {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Pengu Rebels Roadmap Logo Watermark */
+.roadmap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.roadmap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("/hedera-quest/pengu-rebels-logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: min(520px, 75%);
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .roadmap::before {
+    background-size: 90%;
+    opacity: 0.05;
+  }
+}
+
+
+/* =========================
+   PENGU REBELS TEAM SECTION
+========================= */
+
+.rebels-site .team-section {
+  width: min(1100px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 100px 0 120px;
+  color: #f4f6fb;
+}
+
+.rebels-site .team-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #8da4c6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+
+.rebels-site .team-eyebrow-line {
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  background: #72b0ff;
+}
+
+.rebels-site .team-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 25px 0 42px;
+}
+
+.rebels-site .team-heading h2 {
+  margin: 0;
+  font-size: clamp(48px, 7vw, 82px);
+  font-weight: 950;
+  line-height: .92;
+  letter-spacing: -.065em;
+}
+
+.rebels-site .team-heading > p {
+  margin: 0 0 5px;
+  color: #9ba8bb;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.rebels-site .team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.rebels-site .team-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(146, 170, 210, .17);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(79, 133, 206, .11), transparent 58%),
+    linear-gradient(145deg, #151c2a, #0d111a 78%);
+  transition: transform .25s ease, border-color .25s ease,
+    box-shadow .25s ease;
+}
+
+.rebels-site .team-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(114, 176, 255, .5);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .24);
+}
+
+.rebels-site .team-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rebels-site .team-index {
+  color: #7f8da3;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.rebels-site .team-card-symbol {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid rgba(146, 170, 210, .2);
+  border-radius: 6px;
+  color: #94bfff;
+  font-size: 15px;
+}
+
+.rebels-site .team-avatar-wrap {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  flex-shrink: 0;
+  margin: 24px 0 21px;
+  overflow: hidden;
+  border: 1px solid rgba(146, 170, 210, .25);
+  border-radius: 10px;
+  background: #202b3c;
+  transition: border-color .25s ease, transform .25s ease;
+}
+
+.rebels-site .team-card:hover .team-avatar-wrap {
+  transform: scale(1.04);
+  border-color: rgba(114, 176, 255, .65);
+}
+
+.rebels-site .team-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.rebels-site .team-role-label {
+  color: #83b8ff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.rebels-site .artist-avatar + .team-card-info .team-role-label {
+  color: #c0a5ff;
+}
+
+.rebels-site .community-avatar + .team-card-info .team-role-label {
+  color: #7ee4c3;
+}
+
+.rebels-site .team-card-info h3 {
+  margin: 9px 0 4px;
+  color: #f5f7fc;
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.rebels-site .team-position {
+  margin: 0 0 14px;
+  color: #d0d8e7;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rebels-site .team-description {
+  min-height: 96px;
+  margin: 0;
+  color: #9ba8bb;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.rebels-site .team-card-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(146, 170, 210, .13);
+}
+
+.rebels-site .team-card-bottom span {
+  padding: 6px 7px;
+  border: 1px solid rgba(146, 170, 210, .15);
+  border-radius: 4px;
+  color: #8e9cb1;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.rebels-site .team-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 32px;
+  color: #8491a5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-align: center;
+}
+
+.rebels-site .team-footer-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #7ee4c3;
+  box-shadow: 0 0 12px rgba(126, 228, 195, .5);
+}
+
+@media (max-width: 850px) {
+  .rebels-site .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rebels-site .team-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .rebels-site .team-card:last-child .team-description {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .rebels-site .team-section {
+    width: calc(100% - 36px);
+    padding: 75px 0 85px;
+  }
+
+  .rebels-site .team-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 28px;
+  }
+
+  .rebels-site .team-heading h2 {
+    font-size: 54px;
+  }
+
+  .rebels-site .team-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .rebels-site .team-card:last-child {
+    grid-column: auto;
+  }
+
+  .rebels-site .team-card {
+    padding: 19px;
+  }
+
+  .rebels-site .team-avatar-wrap {
+    width: 70px;
+    height: 70px;
+    margin: 18px 0;
+  }
+
+  .rebels-site .team-description {
+    min-height: auto;
+  }
+
+  .rebels-site .team-footer {
+    font-size: 8px;
+    line-height: 1.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rebels-site .team-card,
+  .rebels-site .team-avatar-wrap {
+    transition: none;
+  }
+}
+
+/* Roadmap Phase 02 — Live Golden Theme */
+.roadmap-item:nth-child(2) {
+  border-color: rgba(245, 190, 65, 0.75) !important;
+  box-shadow: 0 0 22px rgba(245, 190, 65, 0.08);
+}
+
+.roadmap-item:nth-child(2)::before {
+  background: #f5be41 !important;
+}
+
+.roadmap-item:nth-child(2) .roadmap-marker {
+  color: #f5be41 !important;
+  border-color: rgba(245, 190, 65, 0.65) !important;
+  background: rgba(245, 190, 65, 0.12) !important;
+}
+
+.roadmap-item:nth-child(2) .roadmap-status {
+  color: #f5be41 !important;
+  border-color: rgba(245, 190, 65, 0.45) !important;
+  background: rgba(245, 190, 65, 0.08) !important;
+}
+
+.roadmap-item:nth-child(2) .roadmap-content h3 {
+  color: #ffe09a !important;
+}
+
+/* Hedera center logo */
+.hedera-center-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
+/* Rotate the existing orbital dots together */
+.hedera-orbit {
+  animation: hedera-orbit-spin 12s linear infinite;
+  transform-origin: center;
+}
+
+/* Hedera orbit animation */
+.network-orbit {
+  position: relative;
+}
+
+.network-orbit .orbit-point {
+  animation: hedera-dot-pulse 1.8s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+
+.network-orbit .point-a {
+  animation-delay: 0s;
+}
+
+.network-orbit .point-b {
+  animation-delay: 0.6s;
+}
+
+.network-orbit .point-c {
+  animation-delay: 1.2s;
+}
+
+@keyframes hedera-dot-pulse {
+  from {
+    opacity: 0.55;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-orbit .orbit-point {
+    animation: none;
+  }
 }
