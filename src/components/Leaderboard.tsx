@@ -360,62 +360,6 @@ export default function Leaderboard() {
               </div>
             )}
 
-            {/* Season Rewards */}
-            <div className="mt-16">
-              <div className={`${panel} relative overflow-hidden rounded-[4px] border-[#e8c86a]/15 p-5 sm:p-8`}>
-                <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#e8c86a]/[0.045] blur-[90px]" />
-                <div className="relative">
-                  <div className="text-center">
-                    <div className="inline-flex items-center gap-2 border border-[#e8c86a]/20 bg-[#e8c86a]/[0.06] px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#e8c86a]">
-                      <span>🏆</span> Season Rewards
-                    </div>
-                    <h2 className="mt-5 text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">Climb Higher. Earn More.</h2>
-                    <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-[#8e929e]">
-                      Your final leaderboard position determines the reward you earn.
-                    </p>
-                  </div>
-
-                  <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="border border-[#e8c86a]/20 bg-[#e8c86a]/[0.045] p-5">
-                      <div className="flex items-center justify-between"><span className="text-2xl">🥇</span><span className="border border-[#e8c86a]/20 bg-[#e8c86a]/[0.06] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-[#e8c86a]">#1</span></div>
-                      <p className="mt-4 text-lg font-black text-white">500 HBAR</p>
-                      <p className="mt-1 text-sm font-semibold text-[#e8c86a]">+ 2 Free Mints</p>
-                    </div>
-                    <div className="border border-white/10 bg-white/[0.025] p-5">
-                      <div className="flex items-center justify-between"><span className="text-2xl">🥈</span><span className="border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-[#d6d9e1]">#2</span></div>
-                      <p className="mt-4 text-lg font-black text-white">250 HBAR</p>
-                      <p className="mt-1 text-sm font-semibold text-[#d6d9e1]">+ 1 Free Mint</p>
-                    </div>
-                    <div className="border border-[#c98a61]/20 bg-[#c98a61]/[0.035] p-5">
-                      <div className="flex items-center justify-between"><span className="text-2xl">🥉</span><span className="border border-[#c98a61]/20 bg-[#c98a61]/[0.05] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-[#d9a07b]">#3</span></div>
-                      <p className="mt-4 text-lg font-black text-white">125 HBAR</p>
-                      <p className="mt-1 text-sm font-semibold text-[#d9a07b]">+ 1 Free Mint</p>
-                    </div>
-                    <div className="border border-[#63a8ff]/20 bg-[#63a8ff]/[0.04] p-5">
-                      <div className="flex items-center justify-between"><span className="text-2xl">🎖️</span><span className="border border-[#63a8ff]/20 bg-[#63a8ff]/[0.06] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.16em] text-[#63a8ff]">#4–5</span></div>
-                      <p className="mt-4 text-lg font-black text-white">75 / 50 HBAR</p>
-                      <p className="mt-1 text-sm font-semibold text-[#63a8ff]">+ OG</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <div className="flex items-center justify-between gap-3 border border-white/[0.07] bg-white/[0.02] px-5 py-4">
-                      <div className="flex items-center gap-3"><span className="text-xl">⭐</span><div><p className="text-sm font-black text-white">Ranks #6–15</p><p className="mt-0.5 text-xs text-[#8e929e]">Secure your OG status</p></div></div>
-                      <span className="border border-[#63a8ff]/20 bg-[#63a8ff]/[0.06] px-3 py-1.5 text-xs font-black text-[#63a8ff]">OG</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 border border-white/[0.07] bg-white/[0.02] px-5 py-4">
-                      <div className="flex items-center gap-3"><span className="text-xl">🎟️</span><div><p className="text-sm font-black text-white">Ranks #16–50</p><p className="mt-0.5 text-xs text-[#8e929e]">Secure your whitelist spot</p></div></div>
-                      <span className="border border-purple-400/20 bg-purple-400/[0.06] px-3 py-1.5 text-xs font-black text-purple-300">WL</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 text-center">
-                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8e929e]">Rewards are based on final leaderboard position</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* Remaining Rankings */}
             {remainingUsers.length > 0 && (
               <div className={`${panel} mt-8 overflow-hidden rounded-[4px]`}>

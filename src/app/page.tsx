@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Footer from "@/components/Footer";
+import CollectionSupplySection from "@/components/collection-supply-section";
 
 const pengus = [
   { id: "001", image: "/hedera-quest/pengu-rebel-01.png" },
@@ -330,6 +331,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <CollectionSupplySection />
 
 {/* ROADMAP */}
       <section className="roadmap section-wrap" id="roadmap">

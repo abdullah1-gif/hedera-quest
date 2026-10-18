@@ -165,41 +165,6 @@ export default function Header() {
 
       {/* Bottom accent */}
       <div className="pointer-events-none absolute bottom-0 left-1/2 h-px w-1/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" aria-hidden="true" />
-
-      <style jsx>{`
-        .header-glow-left {
-          animation: headerFloatLeft 16s ease-in-out infinite;
-          will-change: transform;
-        }
-        .header-glow-center {
-          animation: headerFloatCenter 20s ease-in-out infinite alternate;
-          will-change: transform;
-        }
-        .header-glow-right {
-          animation: headerFloatRight 18s ease-in-out infinite;
-          will-change: transform;
-        }
-        @keyframes headerFloatLeft {
-          0%, 100% { transform: translate3d(0, 0, 0); }
-          50% { transform: translate3d(65px, 25px, 0); }
-        }
-        @keyframes headerFloatCenter {
-          0% { transform: translate3d(-50%, 0, 0) scale(1); }
-          100% { transform: translate3d(-50%, 35px, 0) scale(1.08); }
-        }
-        @keyframes headerFloatRight {
-          0%, 100% { transform: translate3d(0, 0, 0); }
-          50% { transform: translate3d(-60px, 30px, 0); }
-        }
-        @media (max-width: 639px) {
-          .header-glow-left { animation-duration: 12s; }
-          .header-glow-center { animation-duration: 15s; }
-          .header-glow-right { animation-duration: 13s; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .header-glow-left, .header-glow-center, .header-glow-right { animation: none; }
-        }
-      `}</style>
     </header>
   );
 }
