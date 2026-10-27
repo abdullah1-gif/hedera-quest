@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -25,6 +26,9 @@ type Question = {
   option_d: string;
 };
 
+const panel =
+  "rounded-3xl border border-white/[0.08] bg-[#10131c]/85 shadow-[0_24px_90px_rgba(0,0,0,0.22)] backdrop-blur-xl";
+
 export default async function QuestPage({
   params,
 }: {
@@ -45,10 +49,7 @@ export default async function QuestPage({
     notFound();
   }
 
-  /*
-    Quiz questions are fetched server-side.
-    We do NOT expose correct_option to the browser.
-  */
+  // Questions are fetched server-side. Correct answers are never exposed here.
   const { data: questions, error: questionsError } = await supabaseAdmin
     .from("quest_questions")
     .select("id, question, option_a, option_b, option_c, option_d")
@@ -63,70 +64,139 @@ export default async function QuestPage({
     <main className="relative min-h-screen overflow-hidden bg-[#090b10] text-[#f4f4f5]">
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-[#63a8ff]/[0.07] blur-[140px]" />
-        <div className="absolute right-[-180px] top-[18%] h-[520px] w-[520px] rounded-full bg-[#63a8ff]/[0.045] blur-[150px]" />
-        <div className="absolute bottom-[-220px] left-[28%] h-[480px] w-[480px] rounded-full bg-cyan-400/[0.035] blur-[140px]" />
-        <div className="absolute inset-0 opacity-[0.018] [background-image:linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:80px_80px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(9,11,16,0.25)_55%,rgba(9,11,16,0.75)_100%)]" />
+        <div className="absolute -left-40 -top-40 h-[480px] w-[480px] rounded-full bg-[#1e88ff]/[0.12] blur-[140px]" />
+        <div className="absolute right-[-180px] top-[15%] h-[520px] w-[520px] rounded-full bg-violet-500/[0.07] blur-[150px]" />
+        <div className="absolute bottom-[-220px] left-[25%] h-[480px] w-[480px] rounded-full bg-cyan-400/[0.045] blur-[140px]" />
+        <div className="absolute inset-0 opacity-[0.025] [background-image:linear-gradient(rgba(255,255,255,0.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:64px_64px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(9,11,16,0.4)_65%,#090b10_100%)]" />
       </div>
 
-      <section className="relative z-10 mx-auto w-full max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12 md:py-16">
-        {/* Back navigation */}
-        <div className="mb-7">
+      <section className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8">
+        {/* Navigation */}
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link
             href="/quests"
-            className="group inline-flex items-center gap-3 border border-white/[0.09] bg-[#10131c] px-4 py-2.5 text-sm font-bold text-[#8e929e] transition-colors duration-200 hover:border-[#63a8ff]/40 hover:text-white"
+            className="group inline-flex items-center gap-3 rounded-full border border-white/[0.09] bg-[#10131c]/80 py-2 pl-2 pr-5 text-sm font-semibold text-[#b0b5c2] backdrop-blur-xl transition hover:border-[#3fa7ff]/40 hover:text-white"
           >
-            <span className="flex h-7 w-7 items-center justify-center border border-white/[0.09] bg-white/[0.025] text-[#63a8ff] transition-colors group-hover:border-[#63a8ff]/40">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lg text-[#63a8ff] transition group-hover:border-[#3fa7ff]/40 group-hover:bg-[#3fa7ff]/10">
               ←
             </span>
-            <span>Back to Quests</span>
+            Back to Quests
           </Link>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.025] px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#9ca3b2]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.65)]" />
+            Quest Learning Hub
+          </div>
         </div>
 
-        {/* Quest detail panel */}
-        <div className="relative overflow-hidden border border-white/[0.09] bg-[#10131c]/95 shadow-2xl shadow-black/30">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#63a8ff]/[0.055] blur-[110px]" />
-            <div className="absolute -bottom-40 -left-32 h-80 w-80 rounded-full bg-cyan-400/[0.035] blur-[110px]" />
+        {/* Quest hero */}
+        <div className={`${panel} relative isolate overflow-hidden`}>
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute -right-20 -top-36 h-96 w-96 rounded-full bg-[#1e88ff]/[0.12] blur-[100px]" />
+            <div className="absolute -bottom-40 left-1/4 h-80 w-80 rounded-full bg-violet-500/[0.07] blur-[110px]" />
           </div>
-          <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-[#63a8ff]/50 to-transparent" />
 
-          <div className="relative p-5 sm:p-8 md:p-10">
-            {/* Quest metadata */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 border border-[#63a8ff]/25 bg-[#63a8ff]/[0.07] px-3.5 py-1.5 text-xs font-bold capitalize tracking-wide text-[#8ec2ff]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#63a8ff] shadow-[0_0_9px_rgba(99,168,255,0.7)]" />
+          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#3fa7ff]/70 to-transparent" />
+
+          <div className="relative p-5 sm:p-8 md:p-10 lg:p-12">
+            {/* Eyebrow */}
+            <div className="mb-7 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#3fa7ff]/25 bg-[#3fa7ff]/[0.09] px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#83c4ff]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3fa7ff] shadow-[0_0_10px_rgba(63,167,255,0.8)]" />
                 {quest.category}
               </span>
-              <span className="border border-white/[0.10] bg-white/[0.025] px-3.5 py-1.5 text-xs font-bold capitalize tracking-wide text-[#a6a9b3]">
+
+              <span className="rounded-full border border-white/[0.09] bg-white/[0.035] px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#a8adba]">
                 {quest.difficulty}
               </span>
-              <span className="inline-flex items-center border border-[#63a8ff]/25 bg-[#63a8ff]/[0.06] px-3.5 py-1.5 text-xs font-black tracking-wide text-[#8ec2ff]">
-                +{quest.xp_reward} XP
-              </span>
             </div>
 
-            {/* Quest title */}
-            <div className="mt-7">
-              <h1 className="max-w-3xl text-3xl font-black leading-[1.08] tracking-[-0.035em] text-[#f4f4f5] sm:text-5xl">
+            {/* Title */}
+            <div className="max-w-4xl">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#777f91]">
+                YOUR NEXT CHALLENGE
+              </p>
+
+              <h1 className="text-3xl font-black leading-[1.12] tracking-[-0.04em] text-white sm:text-4xl md:text-5xl lg:text-6xl">
                 {quest.title}
               </h1>
-              <div className="mt-5 flex items-center gap-1.5">
-                <div className="h-1 w-10 bg-[#63a8ff]" />
-                <div className="h-1 w-3 bg-[#63a8ff]/45" />
-                <div className="h-1 w-1.5 bg-cyan-300/30" />
+
+              <div className="mt-6 flex items-center gap-1.5">
+                <span className="h-1 w-12 rounded-full bg-[#3fa7ff]" />
+                <span className="h-1 w-5 rounded-full bg-[#3fa7ff]/50" />
+                <span className="h-1 w-2 rounded-full bg-violet-400/50" />
               </div>
+
+              <p className="mt-6 max-w-3xl whitespace-pre-line text-sm leading-7 text-[#a1a7b5] sm:text-base sm:leading-8">
+                {quest.description}
+              </p>
             </div>
 
-            {/* Quest description */}
-            <p className="mt-5 max-w-3xl text-sm leading-7 text-[#8e929e] sm:text-base sm:leading-8">
-              {quest.description}
-            </p>
+            {/* Reward */}
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-[#3fa7ff]/20 bg-[#3fa7ff]/[0.055] p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#3fa7ff]/20 bg-[#3fa7ff]/10 text-xl text-[#83c4ff]">
+                    ✦
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8e98aa]">
+                      XP REWARD
+                    </p>
+                    <p className="mt-1 text-2xl font-black tracking-tight text-white">
+                      +{quest.xp_reward}{" "}
+                      <span className="text-sm font-bold text-[#83c4ff]">
+                        XP
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-            <div className="my-8 h-px bg-gradient-to-r from-white/[0.10] via-white/[0.05] to-transparent" />
+              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] text-lg text-[#aeb6c7]">
+                    ↗
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8e98aa]">
+                      NETWORK
+                    </p>
+                    <p className="mt-1 text-base font-extrabold text-white">
+                      Built on Hedera
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-            {/* Quest interaction */}
+        {/* Quiz area */}
+        <section className="mt-6">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3 px-1">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#3fa7ff]">
+                TIME TO LEARN
+              </p>
+              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                Complete your quest
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[#858c9c]">
+                Follow the instructions below to complete this challenge and
+                earn your XP.
+              </p>
+            </div>
+
+            <span className="hidden rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#9098a8] sm:inline-flex">
+              Pengu Rebels
+            </span>
+          </div>
+
+          <div className={`${panel} relative overflow-hidden p-4 sm:p-7 md:p-9`}>
+            <div className="pointer-events-none absolute left-0 top-0 h-px w-full bg-gradient-to-r from-transparent via-[#3fa7ff]/35 to-transparent" />
+
             <QuestGuard questId={quest.id}>
               <Quiz
                 questions={(questions ?? []) as Question[]}
@@ -136,15 +206,20 @@ export default async function QuestPage({
               />
             </QuestGuard>
           </div>
-        </div>
+        </section>
 
         {/* Footer branding */}
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2 text-center text-[10px] font-bold uppercase tracking-[0.25em] text-[#555b68]">
-          <span className="h-1 w-1 rounded-full bg-[#63a8ff]/70" />
-          Pengu Rebels
-          <span className="text-[#343945]">•</span>
-          Built on Hedera
-        </div>
+        <footer className="mt-10 flex flex-col items-center justify-center gap-3 text-center">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#777f91]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#3fa7ff]" />
+            Pengu Rebels
+            <span className="text-[#363d4b]">/</span>
+            Built on Hedera
+          </div>
+          <p className="text-xs text-[#555d6d]">
+            Learn something new. Complete quests. Earn XP.
+          </p>
+        </footer>
       </section>
     </main>
   );

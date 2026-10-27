@@ -681,13 +681,15 @@ export default function Home() {
         }
 
         .rebels-site {
-          position: relative;
-          overflow: hidden;
-          isolation: isolate;
-          background: var(--rebel-bg);
-          color: var(--rebel-text);
-          font-family: inherit;
-        }
+        position: relative;
+        margin-top: -80px;
+        padding-top: 80px;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--rebel-bg);
+        color: var(--rebel-text);
+        font-family: inherit;
+      }
 
         .section-wrap {
           width: min(1180px, calc(100% - 48px));
