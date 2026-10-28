@@ -15,7 +15,14 @@ type Quest = {
   available_from: string | null;
   available_until: string | null;
   created_at: string;
-   nft_token_id: string | null;
+  nft_token_id: string | null;
+
+  project_name: string | null;
+  project_logo_url: string | null;
+  project_banner_url: string | null;
+  project_background_url: string | null;
+  project_accent_color: string | null;
+  project_gallery_urls: string[] | null;
 };
 
 type QuizQuestion = {
@@ -41,6 +48,14 @@ const initialForm = {
   is_active: false,
   available_from: "",
   available_until: "",
+
+  // Project Branding
+  project_name: "",
+  project_logo_url: "",
+  project_banner_url: "",
+  project_background_url: "",
+  project_accent_color: "#63a8ff",
+  project_gallery_urls: "",
 };
 
 function createEmptyQuestion(): QuizQuestion {
@@ -52,6 +67,17 @@ function createEmptyQuestion(): QuizQuestion {
     option_d: "",
     correct_option: "A",
   };
+}
+
+function parseGalleryUrls(value: string): string[] {
+  return Array.from(
+    new Set(
+      value
+        .split(/\r?\n/)
+        .map((url) => url.trim())
+        .filter(Boolean)
+    )
+  );
 }
 
 export default function AdminQuestsPage() {
@@ -175,6 +201,18 @@ export default function AdminQuestsPage() {
   is_active: quest.is_active,
   available_from: toDateTimeLocal(quest.available_from),
   available_until: toDateTimeLocal(quest.available_until),
+  project_name: quest.project_name || "",
+project_logo_url: quest.project_logo_url || "",
+project_banner_url: quest.project_banner_url || "",
+project_background_url:
+  quest.project_background_url || "",
+project_accent_color:
+  quest.project_accent_color || "#63a8ff",
+project_gallery_urls: Array.isArray(
+  quest.project_gallery_urls
+)
+  ? quest.project_gallery_urls.join("\n")
+  : "",
 });
 
     if (quest.verification_type === "quiz") {
@@ -478,6 +516,16 @@ quest_type: form.quest_type,
           available_until: form.available_until
             ? new Date(form.available_until).toISOString()
             : null,
+            project_name: form.project_name.trim() || null,
+            project_logo_url: form.project_logo_url.trim() || null,
+            project_banner_url: form.project_banner_url.trim() || null,
+            project_background_url:
+              form.project_background_url.trim() || null,
+            project_accent_color:
+              form.project_accent_color.trim() || "#63a8ff",
+            project_gallery_urls: parseGalleryUrls(
+              form.project_gallery_urls
+            ),
           quiz_questions:
             form.verification_type === "quiz"
               ? quizQuestions.map((question) => ({
@@ -562,6 +610,16 @@ quest_type: form.quest_type,
           available_until: form.available_until
             ? new Date(form.available_until).toISOString()
             : null,
+            project_name: form.project_name.trim() || null,
+            project_logo_url: form.project_logo_url.trim() || null,
+            project_banner_url: form.project_banner_url.trim() || null,
+            project_background_url:
+              form.project_background_url.trim() || null,
+            project_accent_color:
+              form.project_accent_color.trim() || "#63a8ff",
+            project_gallery_urls: parseGalleryUrls(
+              form.project_gallery_urls
+            ),
           quiz_questions:
             form.verification_type === "quiz"
               ? quizQuestions.map((question) => ({
@@ -992,6 +1050,218 @@ quest_type: form.quest_type,
                   </div>
                 </div>
               </div>
+
+
+                {/* Project Branding */}
+                <div className="overflow-hidden rounded-2xl border border-purple-400/15 bg-purple-400/[0.025]">
+                  <div className="border-b border-purple-400/10 p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-purple-300">
+                      Project Branding
+                    </p>
+
+                    <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                      Customize this quest for a specific NFT collection
+                      or collaborating project. Leave fields empty when
+                      custom branding is not needed.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4 p-4">
+                    {/* Project Name */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        Project Name
+                      </label>
+
+                      <input
+                        type="text"
+                        value={form.project_name}
+                        onChange={(event) =>
+                          updateField("project_name", event.target.value)
+                        }
+                        placeholder="e.g. HashHogs, Pengu Rebels"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                      />
+                    </div>
+
+                    {/* Logo URL */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        Project Logo URL
+                      </label>
+
+                      <input
+                        type="url"
+                        value={form.project_logo_url}
+                        onChange={(event) =>
+                          updateField("project_logo_url", event.target.value)
+                        }
+                        placeholder="https://example.com/logo.png"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 text-xs text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                      />
+                    </div>
+
+                    {/* Banner URL */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        Project Banner URL
+                      </label>
+
+                      <input
+                        type="url"
+                        value={form.project_banner_url}
+                        onChange={(event) =>
+                          updateField("project_banner_url", event.target.value)
+                        }
+                        placeholder="https://example.com/banner.jpg"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 text-xs text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                      />
+                    </div>
+
+                    {/* Background URL */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        Background Image URL
+                      </label>
+
+                      <input
+                        type="url"
+                        value={form.project_background_url}
+                        onChange={(event) =>
+                          updateField(
+                            "project_background_url",
+                            event.target.value
+                          )
+                        }
+                        placeholder="https://example.com/background.jpg"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 text-xs text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                      />
+                    </div>
+
+                    {/* Accent Color */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        Project Accent Color
+                      </label>
+
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="color"
+                          value={
+                            /^#[0-9a-fA-F]{6}$/.test(
+                              form.project_accent_color
+                            )
+                              ? form.project_accent_color
+                              : "#63a8ff"
+                          }
+                          onChange={(event) =>
+                            updateField(
+                              "project_accent_color",
+                              event.target.value
+                            )
+                          }
+                          className="h-11 w-14 cursor-pointer rounded-lg border border-white/10 bg-[#06080c] p-1"
+                          aria-label="Choose project accent color"
+                        />
+
+                        <input
+                          type="text"
+                          value={form.project_accent_color}
+                          onChange={(event) =>
+                            updateField(
+                              "project_accent_color",
+                              event.target.value
+                            )
+                          }
+                          placeholder="#63a8ff"
+                          maxLength={7}
+                          className="min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 font-mono text-sm text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                        />
+                      </div>
+
+                      <p className="mt-2 text-[10px] text-slate-600">
+                        Use a six-digit hex color, such as #63a8ff.
+                      </p>
+                    </div>
+
+                    {/* NFT Gallery */}
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-slate-300">
+                        NFT Gallery Image URLs
+                      </label>
+
+                      <textarea
+                        value={form.project_gallery_urls}
+                        onChange={(event) =>
+                          updateField(
+                            "project_gallery_urls",
+                            event.target.value
+                          )
+                        }
+                        placeholder={
+                          "https://example.com/nft-1.png\nhttps://example.com/nft-2.png\nhttps://example.com/nft-3.png"
+                        }
+                        rows={5}
+                        className="w-full resize-y rounded-xl border border-white/[0.08] bg-[#06080c] px-4 py-3 font-mono text-xs leading-6 text-white outline-none placeholder:text-slate-700 focus:border-purple-400/40"
+                      />
+
+                      <p className="mt-2 text-[10px] leading-5 text-slate-600">
+                        Add one image URL per line. Leave empty if this
+                        quest does not need an NFT gallery.
+                      </p>
+                    </div>
+
+                    {/* Branding Preview */}
+                    <div
+                      className="overflow-hidden rounded-xl border p-4"
+                      style={{
+                        borderColor: /^#[0-9a-fA-F]{6}$/.test(
+                          form.project_accent_color
+                        )
+                          ? `${form.project_accent_color}55`
+                          : "#63a8ff55",
+                      }}
+                    >
+                      <div className="flex items-center gap-3">
+                        {form.project_logo_url.trim() ? (
+                          <img
+                            src={form.project_logo_url.trim()}
+                            alt="Project logo preview"
+                            className="h-12 w-12 rounded-xl border border-white/10 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.04] text-xl">
+                            🖼️
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-500">
+                            Branding Preview
+                          </p>
+
+                          <p
+                            className="mt-1 truncate text-sm font-black"
+                            style={{
+                              color: /^#[0-9a-fA-F]{6}$/.test(
+                                form.project_accent_color
+                              )
+                                ? form.project_accent_color
+                                : "#63a8ff",
+                            }}
+                          >
+                            {form.project_name.trim() || "Your Project"}
+                          </p>
+
+                          <p className="mt-1 text-[10px] text-slate-600">
+                            {parseGalleryUrls(form.project_gallery_urls).length} gallery image(s)
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
 
               {/* Reward Settings */}
               <div>

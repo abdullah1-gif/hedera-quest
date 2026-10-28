@@ -120,6 +120,26 @@ function getNullableString(
   return null;
 }
 
+function getStringArray(
+  body: unknown,
+  key: string
+): string[] {
+  if (
+    !isObjectBody(body) ||
+    !Array.isArray(body[key])
+  ) {
+    return [];
+  }
+
+  return body[key]
+    .filter(
+      (value): value is string =>
+        typeof value === "string"
+    )
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 /* =========================================================
    CONSTANTS
 ========================================================= */
@@ -145,7 +165,7 @@ const allowedCorrectOptions = [
 ];
 
 const questSelect =
-  "id, title, description, category, difficulty, xp_reward, verification_type, nft_token_id, is_active, quest_type, available_from, available_until, created_at";
+  "id, title, description, category, difficulty, xp_reward, verification_type, nft_token_id, is_active, quest_type, available_from, available_until, created_at, project_name, project_logo_url, project_banner_url, project_background_url, project_accent_color, project_gallery_urls";
 
 /* =========================================================
    NFT TOKEN VALIDATION
@@ -719,6 +739,25 @@ export async function POST(request: Request) {
         "nft_token_id"
       );
 
+      const projectName =
+        getNullableString(body, "project_name");
+
+      const projectLogoUrl =
+        getNullableString(body, "project_logo_url");
+
+      const projectBannerUrl =
+        getNullableString(body, "project_banner_url");
+
+      const projectBackgroundUrl =
+        getNullableString(body, "project_background_url");
+
+      const projectAccentColor =
+        getNullableString(body, "project_accent_color") ||
+        "#63a8ff";
+
+      const projectGalleryUrls =
+        getStringArray(body, "project_gallery_urls");
+
     /* -------------------------------------------------------
        Basic validation
     ------------------------------------------------------- */
@@ -929,6 +968,12 @@ export async function POST(request: Request) {
           availableFrom,
         available_until:
           availableUntil,
+          project_name: projectName,
+          project_logo_url: projectLogoUrl,
+          project_banner_url: projectBannerUrl,
+          project_background_url: projectBackgroundUrl,
+          project_accent_color: projectAccentColor,
+          project_gallery_urls: projectGalleryUrls,
       })
       .select(questSelect)
       .single();
@@ -1094,9 +1139,44 @@ export async function PATCH(request: Request) {
     }
 
     const updates: Record<
-      string,
-      string | number | boolean | null
-    > = {};
+    string,
+    string | number | boolean | null | string[]
+  > = {};
+
+        /* -------------------------------------------------------
+        PROJECT BRANDING
+      ------------------------------------------------------- */
+
+      if (hasField(body, "project_name")) {
+        updates.project_name =
+          getNullableString(body, "project_name");
+      }
+
+      if (hasField(body, "project_logo_url")) {
+        updates.project_logo_url =
+          getNullableString(body, "project_logo_url");
+      }
+
+      if (hasField(body, "project_banner_url")) {
+        updates.project_banner_url =
+          getNullableString(body, "project_banner_url");
+      }
+
+      if (hasField(body, "project_background_url")) {
+        updates.project_background_url =
+          getNullableString(body, "project_background_url");
+      }
+
+      if (hasField(body, "project_accent_color")) {
+        updates.project_accent_color =
+          getNullableString(body, "project_accent_color") ||
+          "#63a8ff";
+      }
+
+      if (hasField(body, "project_gallery_urls")) {
+        updates.project_gallery_urls =
+          getStringArray(body, "project_gallery_urls");
+      }
 
     /* -------------------------------------------------------
        Normal quest fields

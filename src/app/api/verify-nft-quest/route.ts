@@ -1,422 +1,324 @@
+
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+const MIRROR_BASE = "https://mainnet.mirrornode.hedera.com/api/v1";
+
+const isValidAccountId = (value: string) =>
+  /^0\.0\.\d+$/.test(value);
+
+const isValidTokenId = (value: string) =>
+  /^0\.0\.\d+$/.test(value);
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
 
     const questId =
-      typeof body.questId === "string"
-        ? body.questId.trim()
-        : "";
+      typeof body.questId === "string" ? body.questId.trim() : "";
 
     const walletAddress =
       typeof body.walletAddress === "string"
         ? body.walletAddress.trim()
         : "";
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Quest ID
-    |--------------------------------------------------------------------------
-    */
-
     if (!questId) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Quest ID is required.",
-        },
+        { success: false, message: "Quest ID is required." },
         { status: 400 }
       );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Wallet
-    |--------------------------------------------------------------------------
-    */
-
-    if (!walletAddress) {
+    if (!isValidAccountId(walletAddress)) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Wallet address is required.",
-        },
+        { success: false, message: "Invalid Hedera wallet address." },
         { status: 400 }
       );
     }
 
-    if (!/^0\.0\.\d+$/.test(walletAddress)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid Hedera wallet address.",
-        },
-        { status: 400 }
-      );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Get Quest From Database
-    |--------------------------------------------------------------------------
-    |
-    | IMPORTANT:
-    |
-    | The NFT Token ID comes ONLY from the database.
-    |
-    | We do NOT trust the frontend.
-    |
-    */
-
-    const { data: quest, error: questError } =
-      await supabaseAdmin
-        .from("quests")
-        .select(
-  "id, title, is_active, verification_type, nft_token_id"
+    const { data: quest, error } = await supabaseAdmin
+      .from("quests")
+      .select(
+  "id, title, is_active, verification_type, nft_token_id, required_token_id, nft_any_collection"
 )
-        .eq("id", questId)
-        .single();
+      .eq("id", questId)
+      .single();
 
-    if (questError || !quest) {
-      console.error(
-        "NFT quest lookup error:",
-        questError
-      );
+    if (error || !quest) {
+      console.error("NFT quest lookup error:", error);
 
       return NextResponse.json(
-        {
-          success: false,
-          message: "Quest not found.",
-        },
+        { success: false, message: "Quest not found." },
         { status: 404 }
       );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Quest Must Be Active
-    |--------------------------------------------------------------------------
-    */
-
     if (!quest.is_active) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Quest is not currently active.",
-        },
+        { success: false, message: "Quest is not currently active." },
         { status: 400 }
       );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Quest Must Be NFT Quest
-    |--------------------------------------------------------------------------
-    */
 
     if (quest.verification_type !== "nft") {
       return NextResponse.json(
         {
           success: false,
-          message:
-            "This quest is not configured as an NFT quest.",
+          message: "This quest is not configured as an NFT quest.",
         },
         { status: 400 }
       );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Get Required NFT Collection
-    |--------------------------------------------------------------------------
-    */
+    const nftTokenId =
+      typeof quest.nft_token_id === "string"
+        ? quest.nft_token_id.trim()
+        : "";
 
-    const tokenId =
-  typeof quest.nft_token_id === "string"
-    ? quest.nft_token_id.trim()
-    : "";
+    const legacyTokenId =
+      typeof quest.required_token_id === "string"
+        ? quest.required_token_id.trim()
+        : "";
 
-    if (!tokenId) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "This NFT quest does not have a required collection configured.",
-        },
-        { status: 400 }
-      );
-    }
+    const tokenId = nftTokenId || legacyTokenId;
+const anyCollection = quest.nft_any_collection === true;
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validate Token ID
-    |--------------------------------------------------------------------------
-    */
+if (!anyCollection && !tokenId) {
+  return NextResponse.json(
+    {
+      success: false,
+      message:
+        "This NFT quest does not have a required collection configured.",
+    },
+    { status: 400 }
+  );
+}
 
-    if (!/^0\.0\.\d+$/.test(tokenId)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "The NFT collection configured for this quest has an invalid Token ID.",
-        },
-        { status: 400 }
-      );
-    }
+if (!anyCollection && !isValidTokenId(tokenId)) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "The configured NFT Token ID is invalid.",
+    },
+    { status: 400 }
+  );
+}
 
-    console.log(
-      "========== NFT OWNERSHIP VERIFICATION =========="
-    );
+    let ownedNfts: Array<{
+      token_id: string;
+      serial_number: number;
+      account_id?: string;
+      deleted?: boolean;
+    }> = [];
 
-    console.log("Quest:", questId);
-    console.log("Quest title:", quest.title);
-    console.log("Network:", "Hedera Mainnet");
-    console.log("Wallet:", walletAddress);
-    console.log("Required Token ID:", tokenId);
+    let collectionName = "Hedera NFT Collection";
 
-    /*
-    |--------------------------------------------------------------------------
-    | Fetch Token Information
-    |--------------------------------------------------------------------------
-    */
+    if (anyCollection) {
+      // Fetch NFTs owned by the account across all collections.
+      // Follow Mirror Node pagination links to avoid missing NFTs.
+     let nextUrl: string | null =
+  `${MIRROR_BASE}/accounts/${walletAddress}/nfts?limit=100`;
 
-    const tokenUrl =
-      `https://mainnet.mirrornode.hedera.com/api/v1/tokens/${tokenId}`;
+      let pages = 0;
+      const maxPages = 100;
 
-    const tokenResponse = await fetch(
-      tokenUrl,
-      {
-        headers: {
-          Accept: "application/json",
-        },
-        cache: "no-store",
+      while (nextUrl && pages < maxPages) {
+        const response = await fetch(nextUrl, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          console.error(
+            "Any-collection NFT lookup failed:",
+            response.status
+          );
+
+          return NextResponse.json(
+            {
+              success: false,
+              message: "Unable to check NFT ownership right now.",
+            },
+            { status: 500 }
+          );
+        }
+
+        const data = await response.json();
+
+        if (Array.isArray(data?.nfts)) {
+          ownedNfts.push(
+            ...data.nfts.filter(
+              (nft: {
+                token_id?: string;
+                serial_number?: number;
+                account_id?: string;
+                deleted?: boolean;
+              }) =>
+                typeof nft.token_id === "string" &&
+                nft.token_id.length > 0 &&
+                typeof nft.serial_number === "number" &&
+                nft.deleted !== true &&
+                (!nft.account_id ||
+                  nft.account_id === walletAddress)
+            )
+          );
+        }
+
+        const next: unknown = data?.links?.next;
+
+        nextUrl =
+          typeof next === "string" && next.length > 0
+            ? new URL(next, MIRROR_BASE).toString()
+            : null;
+
+        // Only follow trusted Hedera Mirror Node URLs.
+        if (
+          nextUrl &&
+          new URL(nextUrl).origin !== new URL(MIRROR_BASE).origin
+        ) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: "Invalid NFT pagination response.",
+            },
+            { status: 500 }
+          );
+        }
+
+        pages++;
       }
-    );
 
-    if (!tokenResponse.ok) {
-      console.error(
-        "Token lookup failed:",
-        tokenResponse.status
-      );
-
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "The required NFT collection could not be found on Hedera Mainnet.",
-        },
-        { status: 400 }
-      );
-    }
-
-    const token = await tokenResponse.json();
-
-    /*
-    |--------------------------------------------------------------------------
-    | Verify Token
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-      !token?.token_id ||
-      token.token_id !== tokenId
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "The required NFT collection could not be verified.",
-        },
-        { status: 400 }
-      );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | NFT Only
-    |--------------------------------------------------------------------------
-    */
-
-    if (
-      token.type !== "NON_FUNGIBLE_UNIQUE"
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "The configured collection is not a Hedera NFT collection.",
-        },
-        { status: 400 }
-      );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | CHECK ACTUAL WALLET OWNERSHIP
-    |--------------------------------------------------------------------------
-    */
-
-    const ownershipUrl =
-      `https://mainnet.mirrornode.hedera.com/api/v1/accounts/${walletAddress}/nfts?token.id=${tokenId}&limit=100`;
-
-    console.log(
-      "Ownership endpoint:",
-      ownershipUrl
-    );
-
-    const ownershipResponse =
-      await fetch(
-        ownershipUrl,
-        {
-          headers: {
-            Accept: "application/json",
+      if (nextUrl) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "This wallet has too many NFT records to check in one request. Please try again later.",
           },
+          { status: 503 }
+        );
+      }
+
+      collectionName = "Any Hedera NFT Collection";
+    } else {
+      const tokenResponse = await fetch(
+        `${MIRROR_BASE}/tokens/${tokenId}`,
+        {
+          headers: { Accept: "application/json" },
           cache: "no-store",
         }
       );
 
-    if (!ownershipResponse.ok) {
-      console.error(
-        "Ownership lookup failed:",
-        ownershipResponse.status
-      );
+      if (!tokenResponse.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The required NFT collection could not be found on Hedera Mainnet.",
+          },
+          { status: 400 }
+        );
+      }
 
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "Unable to check NFT ownership right now.",
-        },
-        { status: 500 }
-      );
-    }
+      const token = await tokenResponse.json();
 
-    const ownershipData =
-      await ownershipResponse.json();
+      if (token?.token_id !== tokenId) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "The required NFT collection could not be verified.",
+          },
+          { status: 400 }
+        );
+      }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Extract Owned NFTs
-    |--------------------------------------------------------------------------
-    */
+      if (token.type !== "NON_FUNGIBLE_UNIQUE") {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "The configured collection is not a Hedera NFT collection.",
+          },
+          { status: 400 }
+        );
+      }
 
-    const ownedNfts =
-      Array.isArray(ownershipData?.nfts)
+      const ownershipUrl =
+        `${MIRROR_BASE}/accounts/${walletAddress}/nfts` +
+        `?token.id=${encodeURIComponent(tokenId)}&limit=100`;
+
+      const ownershipResponse = await fetch(ownershipUrl, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+
+      if (!ownershipResponse.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Unable to check NFT ownership right now.",
+          },
+          { status: 500 }
+        );
+      }
+
+      const ownershipData = await ownershipResponse.json();
+
+      ownedNfts = Array.isArray(ownershipData?.nfts)
         ? ownershipData.nfts.filter(
-            (nft: any) =>
-              nft?.token_id === tokenId &&
-              nft?.account_id === walletAddress &&
-              nft?.deleted !== true
+            (nft: {
+              token_id?: string;
+              serial_number?: number;
+              account_id?: string;
+              deleted?: boolean;
+            }) =>
+              nft.token_id === tokenId &&
+              typeof nft.serial_number === "number" &&
+              (!nft.account_id ||
+                nft.account_id === walletAddress) &&
+              nft.deleted !== true
           )
         : [];
 
-    const nftBalance =
-      ownedNfts.length;
+      collectionName = token.name || "Unnamed NFT Collection";
+    }
 
-    console.log(
-      "Owned NFT count:",
-      nftBalance
-    );
-
-    /*
-    |--------------------------------------------------------------------------
-    | Wallet Does Not Own NFT
-    |--------------------------------------------------------------------------
-    */
+    const nftBalance = ownedNfts.length;
 
     if (nftBalance === 0) {
-      console.log(
-        "NFT ownership verification FAILED."
-      );
-
       return NextResponse.json(
         {
           success: false,
           eligible: false,
-          message:
-            "You do not own an NFT from the required collection in your connected wallet.",
+          message: anyCollection
+            ? "You do not hold any NFTs in your connected wallet."
+            : "You do not own an NFT from the required collection in your connected wallet.",
           questId,
-          tokenId,
           walletAddress,
+          tokenId: anyCollection ? null : tokenId,
+          collectionName,
           nftBalance: 0,
-          collectionName:
-            token.name ||
-            "Unnamed NFT Collection",
         },
         { status: 400 }
       );
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Wallet Owns NFT
-    |--------------------------------------------------------------------------
-    */
-
-    console.log(
-      "NFT ownership verification PASSED."
-    );
-
-    console.log(
-      "Collection:",
-      token.name ||
-        "Unnamed NFT Collection"
-    );
-
-    console.log(
-      "Owned serials:",
-      ownedNfts.map(
-        (nft: any) =>
-          nft.serial_number
-      )
-    );
-
-    /*
-    |--------------------------------------------------------------------------
-    | SUCCESS
-    |--------------------------------------------------------------------------
-    */
-
     return NextResponse.json({
       success: true,
       eligible: true,
-
-      message:
-        "NFT ownership verified successfully.",
-
+      message: "NFT ownership verified successfully.",
       questId,
-
       walletAddress,
-
-      tokenId:
-        token.token_id,
-
-      collectionName:
-        token.name ||
-        "Unnamed NFT Collection",
-
-      symbol:
-        token.symbol || "",
-
-      type:
-        token.type,
-
+      tokenId: anyCollection ? null : tokenId,
+      collectionName,
+      anyCollection,
       nftBalance,
-
-      ownedSerialNumbers:
-        ownedNfts.map(
-          (nft: any) =>
-            nft.serial_number
-        ),
+      ownedSerialNumbers: ownedNfts.map(
+        (nft) => nft.serial_number
+      ),
     });
-
   } catch (error) {
-    console.error(
-      "NFT ownership verification error:",
-      error
-    );
+    console.error("NFT ownership verification error:", error);
 
     return NextResponse.json(
       {

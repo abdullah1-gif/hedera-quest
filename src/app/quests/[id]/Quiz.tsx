@@ -20,6 +20,10 @@ type QuizProps = {
   questId: string;
   verificationType: string;
   requiredTokenId?: string | null;
+  allowAnyCollection?: boolean;
+  projectName?: string;
+  projectLogoUrl?: string | null;
+  projectAccentColor?: string;
 };
 
 export default function Quiz({
@@ -27,6 +31,10 @@ export default function Quiz({
   questId,
   verificationType,
   requiredTokenId,
+  allowAnyCollection,
+  projectName = "Pengu Rebels",
+  projectLogoUrl,
+  projectAccentColor = "#63a8ff",
 }: QuizProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -47,12 +55,16 @@ export default function Quiz({
   if (["transaction", "nft", "explorer", "defi"].includes(verificationType)) {
     if (verificationType === "transaction") return <TransactionQuest questId={questId} />;
     return (
-      <TaskQuest
-        questId={questId}
-        verificationType={verificationType}
-        requiredTokenId={requiredTokenId}
-      />
-    );
+  <TaskQuest
+    questId={questId}
+    verificationType={verificationType}
+    requiredTokenId={requiredTokenId}
+    allowAnyCollection={allowAnyCollection}
+    projectName={projectName}
+    projectLogoUrl={projectLogoUrl}
+    projectAccentColor={projectAccentColor}
+  />
+);
   }
 
   const panel = "relative mt-8 overflow-hidden border border-white/[0.09] bg-[#10131c]/95 shadow-2xl shadow-black/25";
